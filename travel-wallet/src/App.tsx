@@ -34,7 +34,6 @@ import {
   LABEL_MAX,
   LABEL_PRESETS,
   MAX_DOCUMENTS,
-  TAB_IDS,
   TAB_NAME_MAX,
   type TabId,
   type TravelDocument,
@@ -101,17 +100,6 @@ export default function App() {
               setReady(true)
             }
             return
-          }
-        }
-        for (const id of TAB_IDS) {
-          try {
-            const rows = await listDocuments(id)
-            const stale = rows.filter((doc) => doc.label.trim().toLowerCase() === 'photo')
-            if (stale.length) {
-              await Promise.all(stale.map((doc) => deleteDocument(id, doc.id)))
-            }
-          } catch {
-            /* one folder failing must not block the others */
           }
         }
         const next = await listDocuments(active).catch(() => [] as TravelDocument[])
