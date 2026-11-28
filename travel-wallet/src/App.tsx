@@ -200,11 +200,11 @@ export default function App() {
 
   const emptyCount = Math.max(0, remaining)
   const slotCount = docs.length + emptyCount
-  const cardH = 76
+  const cardH = 38
   const peek =
     slotCount <= 1
       ? cardH
-      : Math.min(70, Math.max(50, Math.floor((wrapH - cardH - 12) / (slotCount - 1))))
+      : Math.min(34, Math.max(26, Math.floor((wrapH - cardH - 12) / (slotCount - 1))))
   const stackHeight = slotCount <= 1 ? cardH + 8 : (slotCount - 1) * peek + cardH + 8
 
   const onDragEnter = (e: DragEvent<HTMLDivElement>) => {

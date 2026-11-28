@@ -297,9 +297,9 @@ button {
   position: absolute;
   left: 0;
   right: 0;
-  border-radius: 22px;
-  height: 76px;
-  min-height: 76px;
+  border-radius: 16px;
+  height: 38px;
+  min-height: 38px;
   overflow: hidden;
   transform-origin: top center;
   transition:
@@ -338,25 +338,26 @@ button {
 .pass::after {
   content: '';
   position: absolute;
-  inset: 8px;
-  border-radius: 16px;
+  inset: 4px;
+  border-radius: 12px;
   border: 1px dashed rgba(243, 221, 176, 0.16);
   pointer-events: none;
 }
 
 .pass-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 14px 18px 0;
+  gap: 8px;
+  height: 100%;
+  padding: 0 12px 0 14px;
 }
 
 .pass-label {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 22px;
-  line-height: 1.05;
+  font-size: 16px;
+  line-height: 1.15;
   letter-spacing: -0.03em;
   min-width: 0;
   overflow: hidden;
@@ -379,18 +380,18 @@ button {
   background: rgba(0, 0, 0, 0.28);
   color: inherit;
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: 16px;
   letter-spacing: -0.03em;
-  border-radius: 10px;
-  padding: 4px 8px;
+  border-radius: 8px;
+  padding: 2px 8px;
   outline: 2px solid var(--gold);
 }
 
 .rename-btn {
   flex: none;
-  width: 28px;
-  height: 28px;
-  margin-top: 2px;
+  width: 24px;
+  height: 24px;
+  margin-top: 0;
   border-radius: 50%;
   border: 1px solid rgba(243, 221, 176, 0.28);
   background: rgba(0, 0, 0, 0.22);
@@ -412,6 +413,10 @@ button {
   padding: 4px 18px 0;
   color: var(--faint);
   font-size: 12px;
+}
+
+.pass > .pass-meta {
+  display: none;
 }
 
 .thumb {
@@ -470,17 +475,18 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 22px;
+  padding: 0 16px;
   cursor: pointer;
 }
 
 .empty-slot b {
   font-weight: 600;
+  font-size: 14px;
   color: var(--gold-2);
 }
 
 .empty-slot span {
-  font-size: 13px;
+  font-size: 11px;
 }
 
 .dock {
