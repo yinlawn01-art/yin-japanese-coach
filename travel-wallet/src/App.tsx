@@ -10,6 +10,7 @@ import {
   putDocument,
   readActiveTabId,
   renameTab,
+  saveTab,
   touchDocument,
   writeActiveTabId,
 } from './db.ts'
@@ -26,6 +27,7 @@ import {
 import OfflineBadge from './OfflineBadge.tsx'
 import PdfScroll from './PdfScroll.tsx'
 import {
+  COLOR_PALETTE,
   LABEL_MAX,
   LABEL_PRESETS,
   MAX_DOCUMENTS,
@@ -39,6 +41,7 @@ import { useObjectUrl } from './useObjectUrl.ts'
 
 type Toast = { id: number; text: string }
 type AddDraft = { file: File; kind: TravelDocument['kind']; label: string }
+type ColorTarget = { kind: 'tab'; id: TabId } | { kind: 'card'; id: string }
 
 export default function App() {
   const [ready, setReady] = useState(false)
@@ -52,6 +55,7 @@ export default function App() {
   const [toast, setToast] = useState<Toast | null>(null)
   const [manageId, setManageId] = useState<string | null>(null)
   const [confirmId, setConfirmId] = useState<string | null>(null)
+  const [colorTarget, setColorTarget] = useState<ColorTarget | null>(null)
   const [now, setNow] = useState(() => Date.now())
   const fileRef = useRef<HTMLInputElement>(null)
   const replaceRef = useRef<HTMLInputElement>(null)
@@ -281,8 +285,30 @@ export default function App() {
     setQueue([])
     setManageId(null)
     setConfirmId(null)
+    setColorTarget(null)
     writeActiveTabId(id)
     setTabId(id)
+  }
+
+  const applyColor = async (hex: string) => {
+    if (!colorTarget) return
+    if (colorTarget.kind === 'tab') {
+      const current = tabs.find((tab) => tab.id === colorTarget.id)
+      if (!current) return
+      const next = await saveTab({ ...current, color: hex })
+      setTabs((rows) => rows.map((tab) => (tab.id === next.id ? next : tab)))
+      return
+    }
+    const doc = docs.find((row) => row.id === colorTarget.id)
+    if (!doc) return
+    const next = { ...doc, color: hex }
+    try {
+      await putDocument(tabId, next)
+    } catch {
+      showToast('Could not save that color on this device.')
+      return
+    }
+    setDocs((rows) => rows.map((row) => (row.id === next.id ? next : row)))
   }
 
   const commitTabName = async (id: TabId, name: string) => {
@@ -391,7 +417,10 @@ export default function App() {
                 key={`empty-${i}`}
                 type="button"
                 className="empty-slot"
-                style={{ zIndex: docs.length + i + 1 }}
+                style={{
+                  zIndex: docs.length + i + 1,
+                  ['--slot-color' as string]: tabs.find((tab) => tab.id === tabId)?.color ?? '#3d261c',
+                }}
                 onClick={onPick}
               >
                 <b>Empty slot</b>
@@ -473,6 +502,7 @@ export default function App() {
               onSelect={() => selectTab(tab.id)}
               onRename={(name) => void commitTabName(tab.id, name)}
               onCancel={() => setRenamingTab(null)}
+              onColor={() => setColorTarget({ kind: 'tab', id: tab.id })}
             />
           ))}
         </nav>
@@ -486,7 +516,7 @@ export default function App() {
               onClick={(e) => e.stopPropagation()}
             >
               <h3 id="manage-title">{manageDoc.label}</h3>
-              <p>Replace the file on this card, or remove it from the wallet.</p>
+              <p>Replace the file on this card, change its color, or remove it from the wallet.</p>
               <div className="modal-actions">
                 <button
                   type="button"
@@ -503,8 +533,38 @@ export default function App() {
                   Remove
                 </button>
               </div>
+              <button
+                type="button"
+                className="ghost"
+                style={{ marginTop: 10 }}
+                onClick={() => {
+                  setColorTarget({ kind: 'card', id: manageDoc.id })
+                  setManageId(null)
+                }}
+              >
+                Card color
+              </button>
             </div>
           </div>
+        )}
+
+        {colorTarget && (
+          <ColorPicker
+            title={
+              colorTarget.kind === 'tab'
+                ? `Color for ${tabs.find((tab) => tab.id === colorTarget.id)?.name ?? 'folder'}`
+                : `Color for ${docs.find((row) => row.id === colorTarget.id)?.label ?? 'card'}`
+            }
+            value={
+              colorTarget.kind === 'tab'
+                ? tabs.find((tab) => tab.id === colorTarget.id)?.color ?? '#3d261c'
+                : docs.find((row) => row.id === colorTarget.id)?.color ??
+                  tabs.find((tab) => tab.id === tabId)?.color ??
+                  '#3d261c'
+            }
+            onPick={(hex) => void applyColor(hex)}
+            onClose={() => setColorTarget(null)}
+          />
         )}
 
         {confirmId && (
@@ -551,6 +611,7 @@ function SideTab({
   onSelect,
   onRename,
   onCancel,
+  onColor,
 }: {
   tab: WalletTab
   active: boolean
@@ -558,6 +619,7 @@ function SideTab({
   onSelect: () => void
   onRename: (name: string) => void
   onCancel: () => void
+  onColor: () => void
 }) {
   const [draft, setDraft] = useState(tab.name)
 
@@ -570,7 +632,20 @@ function SideTab({
   }
 
   return (
-    <div className={`side-tab${active ? ' on' : ''}`}>
+    <div
+      className={`side-tab${active ? ' on' : ''}`}
+      style={{ ['--tab-color' as string]: tab.color }}
+    >
+      <button
+        type="button"
+        className="side-tab-swatch"
+        aria-label={`Change ${tab.name} folder color`}
+        style={{ background: tab.color }}
+        onClick={(e) => {
+          e.stopPropagation()
+          onColor()
+        }}
+      />
       {renaming && active ? (
         <input
           className="side-tab-rename"
@@ -599,6 +674,53 @@ function SideTab({
           {tab.name}
         </button>
       )}
+    </div>
+  )
+}
+
+function ColorPicker({
+  title,
+  value,
+  onPick,
+  onClose,
+}: {
+  title: string
+  value: string
+  onPick: (hex: string) => void
+  onClose: () => void
+}) {
+  return (
+    <div className="modal-back" onClick={onClose}>
+      <div
+        className="modal"
+        role="dialog"
+        aria-labelledby="color-title"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h3 id="color-title">{title}</h3>
+        <p>Pick a color for this folder or card. It stays on this device.</p>
+        <div className="swatch-grid">
+          {COLOR_PALETTE.map((hex) => (
+            <button
+              key={hex}
+              type="button"
+              className={`swatch${hex.toLowerCase() === value.toLowerCase() ? ' on' : ''}`}
+              style={{ background: hex }}
+              aria-label={`Use ${hex}`}
+              aria-pressed={hex.toLowerCase() === value.toLowerCase()}
+              onClick={() => onPick(hex)}
+            />
+          ))}
+        </div>
+        <label className="custom-color">
+          Custom
+          <input
+            type="color"
+            value={/^#[0-9a-fA-F]{6}$/.test(value) ? value : '#3d261c'}
+            onChange={(e) => onPick(e.target.value)}
+          />
+        </label>
+      </div>
     </div>
   )
 }
@@ -641,8 +763,11 @@ function PassCard({
 
   return (
     <article
-      className={`pass ${cardTone(doc.label)}`}
-      style={{ zIndex }}
+      className={`pass ${doc.color ? 'tone-custom' : cardTone(doc.label)}`}
+      style={{
+        zIndex,
+        ...(doc.color ? { ['--slot-color' as string]: doc.color } : {}),
+      }}
       onClick={() => {
         if (!editing) onOpen()
       }}

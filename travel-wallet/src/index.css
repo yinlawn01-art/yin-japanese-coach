@@ -212,6 +212,7 @@ button {
 }
 
 .side-tab {
+  --tab-color: #24140f;
   position: relative;
   flex: 1;
   min-height: 0;
@@ -219,8 +220,11 @@ button {
   border-radius: 0 14px 14px 0;
   border: 1.5px solid rgba(212, 180, 131, 0.38);
   border-left: 0;
-  background:
-    linear-gradient(90deg, #24140f 0%, #1a100c 100%);
+  background: linear-gradient(
+    90deg,
+    var(--tab-color) 0%,
+    color-mix(in srgb, var(--tab-color) 62%, #000) 100%
+  );
   box-shadow: 4px 6px 14px rgba(0, 0, 0, 0.28);
   overflow: hidden;
 }
@@ -230,12 +234,23 @@ button {
 }
 
 .side-tab.on {
-  background:
-    linear-gradient(90deg, #3d261c 0%, #2c1b14 100%);
   border-color: rgba(232, 201, 140, 0.7);
   box-shadow:
     4px 6px 16px rgba(0, 0, 0, 0.32),
     inset 0 1px 0 rgba(243, 221, 176, 0.2);
+}
+
+.side-tab-swatch {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 2;
+  width: 11px;
+  height: 11px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(243, 221, 176, 0.55);
+  cursor: pointer;
 }
 
 .side-tab-name,
@@ -413,6 +428,8 @@ button {
 .pass-pencil:focus-visible,
 .pass-label:focus-visible,
 .side-tab-name:focus-visible,
+.side-tab-swatch:focus-visible,
+.swatch:focus-visible,
 .action:focus-visible,
 .preset:focus-visible,
 .primary:focus-visible,
@@ -569,9 +586,18 @@ button {
   background: linear-gradient(160deg, #3a2a22 0%, #1b130f 100%);
 }
 
+.tone-custom {
+  background: linear-gradient(
+    160deg,
+    var(--slot-color, #3a2a22) 0%,
+    color-mix(in srgb, var(--slot-color, #3a2a22) 52%, #000) 100%
+  );
+}
+
 .empty-slot {
+  --slot-color: #3d261c;
   border: 1.5px dashed rgba(212, 180, 131, 0.42);
-  background: rgba(255, 255, 255, 0.03);
+  background: color-mix(in srgb, var(--slot-color) 22%, rgba(255, 255, 255, 0.03));
   color: var(--muted);
   display: flex;
   align-items: center;
@@ -984,6 +1010,45 @@ button {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
+}
+
+.swatch-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.swatch {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 12px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  padding: 0;
+}
+
+.swatch.on {
+  border-color: var(--gold-2);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.35);
+}
+
+.custom-color {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.custom-color input {
+  width: 52px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
 }
 
 .boot,

@@ -81,7 +81,11 @@ export default function Widget() {
           <ul className="ios-widget-list">
             {preview.map((doc) => (
               <li key={doc.id}>
-                <i className={`ios-widget-pip ${cardTone(doc.label)}`} aria-hidden="true" />
+                <i
+                  className={`ios-widget-pip ${doc.color ? 'tone-custom' : cardTone(doc.label)}`}
+                  style={doc.color ? { ['--slot-color' as string]: doc.color, background: doc.color } : undefined}
+                  aria-hidden="true"
+                />
                 <span>{doc.label}</span>
               </li>
             ))}

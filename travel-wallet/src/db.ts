@@ -9,12 +9,16 @@ const ACTIVE_KEY = 'travel-wallet-active-tab'
 const MIGRATED_FLAG = '_migrated-legacy'
 
 export const DEFAULT_TABS: WalletTab[] = [
-  { id: 'tab-1', name: 'Wallet' },
-  { id: 'tab-2', name: 'IDs' },
-  { id: 'tab-3', name: 'Tickets' },
-  { id: 'tab-4', name: 'Hotels' },
-  { id: 'tab-5', name: 'Other' },
+  { id: 'tab-1', name: 'Wallet', color: '#3d261c' },
+  { id: 'tab-2', name: 'IDs', color: '#1d4f4c' },
+  { id: 'tab-3', name: 'Tickets', color: '#6a2430' },
+  { id: 'tab-4', name: 'Hotels', color: '#3d3560' },
+  { id: 'tab-5', name: 'Other', color: '#5a3a18' },
 ]
+
+export function isFolderColor(value: string | undefined): value is string {
+  return typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value)
+}
 
 type MemoryDb = {
   tabs: WalletTab[]
@@ -308,6 +312,7 @@ export async function ensureTabs(): Promise<WalletTab[]> {
       const tab: WalletTab = {
         id: fallback.id,
         name: current?.name.trim() ? current.name.slice(0, TAB_NAME_MAX) : fallback.name,
+        color: isFolderColor(current?.color) ? current.color : fallback.color,
       }
       await requestToPromise(store.put(tab))
       tabs.push(tab)
@@ -322,22 +327,30 @@ export async function listTabs(): Promise<WalletTab[]> {
   return ensureTabs()
 }
 
+export async function saveTab(next: WalletTab): Promise<WalletTab> {
+  const tab: WalletTab = {
+    id: next.id,
+    name: next.name.trim().slice(0, TAB_NAME_MAX) || next.name,
+    color: isFolderColor(next.color) ? next.color : DEFAULT_TABS.find((row) => row.id === next.id)?.color ?? '#3d261c',
+  }
+  if (memory) {
+    memory.tabs = memory.tabs.map((row) => (row.id === tab.id ? tab : row))
+    return tab
+  }
+  await withStore(TABS_STORE, 'readwrite', async (store) => {
+    await requestToPromise(store.put(tab))
+    return undefined
+  }, undefined)
+  return tab
+}
+
 export async function renameTab(id: TabId, name: string): Promise<WalletTab> {
   const tabs = await ensureTabs()
   const current = tabs.find((tab) => tab.id === id) ?? DEFAULT_TABS.find((tab) => tab.id === id)!
-  const next: WalletTab = {
-    id,
+  return saveTab({
+    ...current,
     name: name.trim().slice(0, TAB_NAME_MAX) || current.name,
-  }
-  if (memory) {
-    memory.tabs = memory.tabs.map((tab) => (tab.id === id ? next : tab))
-    return next
-  }
-  await withStore(TABS_STORE, 'readwrite', async (store) => {
-    await requestToPromise(store.put(next))
-    return undefined
-  }, undefined)
-  return next
+  })
 }
 
 export async function resetTabNames(): Promise<WalletTab[]> {

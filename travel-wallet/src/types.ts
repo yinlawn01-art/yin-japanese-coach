@@ -5,9 +5,25 @@ export const TAB_IDS = ['tab-1', 'tab-2', 'tab-3', 'tab-4', 'tab-5'] as const
 export type TabId = (typeof TAB_IDS)[number]
 export const TAB_NAME_MAX = 14
 
+export const COLOR_PALETTE = [
+  '#3d261c',
+  '#27456d',
+  '#1d4f4c',
+  '#6a2430',
+  '#6a4420',
+  '#3d3560',
+  '#3f4a28',
+  '#1e4258',
+  '#5a3a18',
+  '#2a4540',
+] as const
+
+export type FolderColor = string
+
 export type WalletTab = {
   id: TabId
   name: string
+  color: FolderColor
 }
 
 export const DOC_KINDS = ['pdf', 'word', 'excel', 'image'] as const
@@ -24,6 +40,7 @@ export type TravelDocument = {
   addedAt: number
   lastUsedAt: number
   bytes: number
+  color?: FolderColor
 }
 
 export const LABEL_MAX = 42
