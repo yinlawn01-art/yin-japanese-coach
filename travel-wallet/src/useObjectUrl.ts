@@ -10,7 +10,11 @@ export function useObjectUrl(blob: Blob | null | undefined): string | null {
     }
     const next = URL.createObjectURL(blob)
     setUrl(next)
-    return () => URL.revokeObjectURL(next)
+    return () => {
+      // Delay revoke so React StrictMode remounts and slow iOS <img> loads
+      // do not hit a URL that was already torn down.
+      window.setTimeout(() => URL.revokeObjectURL(next), 2500)
+    }
   }, [blob])
 
   return url

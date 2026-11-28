@@ -118,6 +118,50 @@ export function canPreviewInApp(kind: DocKind): boolean {
   return kind === 'pdf' || kind === 'image'
 }
 
+export function mimeForDocument(kind: DocKind, fileName: string, mimeType?: string): string {
+  const given = (mimeType || '').trim()
+  if (given && given !== 'application/octet-stream') return given
+  const name = fileName.toLowerCase()
+  if (kind === 'pdf' || name.endsWith('.pdf')) return 'application/pdf'
+  if (name.endsWith('.doc')) return 'application/msword'
+  if (kind === 'word' || name.endsWith('.docx')) {
+    return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  }
+  if (name.endsWith('.xls')) return 'application/vnd.ms-excel'
+  if (kind === 'excel' || name.endsWith('.xlsx')) {
+    return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  }
+  if (name.endsWith('.png')) return 'image/png'
+  if (name.endsWith('.webp')) return 'image/webp'
+  if (name.endsWith('.gif')) return 'image/gif'
+  if (name.endsWith('.heic') || name.endsWith('.heif')) return 'image/heic'
+  if (kind === 'image') return 'image/jpeg'
+  return given || 'application/octet-stream'
+}
+
+export function readArrayBuffer(blob: Blob): Promise<ArrayBuffer> {
+  const viaReader = () =>
+    new Promise<ArrayBuffer>((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(reader.result as ArrayBuffer)
+      reader.onerror = () => reject(reader.error ?? new Error('Could not read that file.'))
+      reader.readAsArrayBuffer(blob)
+    })
+
+  if (typeof blob.arrayBuffer !== 'function') return viaReader()
+  return blob
+    .arrayBuffer()
+    .then((buf) => buf.slice(0))
+    .catch(() => viaReader())
+}
+
+/** iOS Safari often returns IndexedDB blobs with an empty type that <img> and pdf.js reject. */
+export async function reviveBlob(blob: Blob, mimeType?: string): Promise<Blob> {
+  const type = (blob.type || mimeType || '').trim() || 'application/octet-stream'
+  const buf = await readArrayBuffer(blob)
+  return new Blob([buf], { type })
+}
+
 export async function makeThumbnail(file: File, kind: DocKind): Promise<Blob | null> {
   if (kind !== 'image') return null
   try {
@@ -177,11 +221,13 @@ export async function shareDocument(fileName: string, mimeType: string, blob: Bl
   await navigator.share({ title, text: `${title} · ${fileName}` })
 }
 
-export function downloadBlob(fileName: string, blob: Blob) {
-  const url = URL.createObjectURL(blob)
+export function downloadBlob(fileName: string, blob: Blob, mimeType?: string) {
+  const typed = blob.type ? blob : new Blob([blob], { type: mimeType || 'application/octet-stream' })
+  const url = URL.createObjectURL(typed)
   const a = document.createElement('a')
   a.href = url
-  a.download = fileName
+  a.download = fileName || 'document'
+  a.target = '_blank'
   a.rel = 'noopener'
   document.body.appendChild(a)
   a.click()
@@ -189,13 +235,15 @@ export function downloadBlob(fileName: string, blob: Blob) {
   window.setTimeout(() => URL.revokeObjectURL(url), 2_000)
 }
 
-export function openBlobInTab(blob: Blob) {
-  const url = URL.createObjectURL(blob)
-  const opened = window.open(url, '_blank', 'noopener')
-  if (!opened) {
-    URL.revokeObjectURL(url)
-    downloadBlob('document', blob)
-    return
-  }
+export function openBlobInTab(blob: Blob, mimeType?: string) {
+  const typed = blob.type ? blob : new Blob([blob], { type: mimeType || 'application/octet-stream' })
+  const url = URL.createObjectURL(typed)
+  const a = document.createElement('a')
+  a.href = url
+  a.target = '_blank'
+  a.rel = 'noopener'
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
   window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }

@@ -18,7 +18,7 @@ Open `http://127.0.0.1:5173`.
 
 - Tap **Add document** or drop a file onto the wallet
 - Name the card (Passport, ID(Taiwan), ID(Singapore), Travel doc1–5, Booking, …) and rename it later if you need to
-- Tap a card’s **name** to rename it. Tap the **pencil** to replace the file or remove the card. Tap the rest of a filled card to open the document full screen. Multi-page PDFs scroll. Tap the screen again to return to the wallet.
+- Tap a card’s **name** to rename it. Tap the **pencil** to replace the file or remove the card. Tap the rest of a filled card to open the document full screen. Photos preview in place. Multi-page PDFs render with pdf.js and scroll. Word and Excel files that can’t display in Safari get Open and Download instead of a dead end. Tap the screen again (or outside the fallback card) to return to the wallet.
 - Five folders on the right edge. Tap a tab to open it; tap the open tab’s name to rename it. Tap the color dot on a tab to change that folder’s color. Pencil → **Card color** to recolor a slot. Colors are stored in IndexedDB.
 - Each folder has its own 10 slots.
 - Ten cards maximum per folder — empty slots stay visible until they are filled

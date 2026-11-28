@@ -1,6 +1,35 @@
 import { useEffect, useRef, useState } from 'react'
+import { mimeForDocument, readArrayBuffer, reviveBlob } from './files.ts'
 
-export default function PdfScroll({ blob }: { blob: Blob }) {
+const CANVAS_MAX = 4096
+
+async function waitWidth(el: HTMLElement): Promise<number> {
+  if (el.clientWidth > 0) return el.clientWidth
+  await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+  return el.clientWidth || Math.min(window.innerWidth, 430)
+}
+
+async function openPdf(data: Uint8Array) {
+  const pdfjs = await import('pdfjs-dist')
+  await import('pdfjs-dist/build/pdf.worker.min.mjs')
+  const loadingTask = pdfjs.getDocument({
+    data: data.slice(),
+    disableAutoFetch: true,
+    disableStream: true,
+    useSystemFonts: true,
+  })
+  return { doc: await loadingTask.promise, destroy: () => loadingTask.destroy() }
+}
+
+export default function PdfScroll({
+  blob,
+  mimeType,
+  onError,
+}: {
+  blob: Blob
+  mimeType?: string
+  onError?: () => void
+}) {
   const hostRef = useRef<HTMLDivElement>(null)
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
 
@@ -13,24 +42,30 @@ export default function PdfScroll({ blob }: { blob: Blob }) {
     setStatus('loading')
 
     void (async () => {
-      const pdfjs = await import('pdfjs-dist')
-      const worker = await import('pdfjs-dist/build/pdf.worker.min.mjs?url')
-      pdfjs.GlobalWorkerOptions.workerSrc = worker.default
-      const data = new Uint8Array(await blob.arrayBuffer())
-      const loadingTask = pdfjs.getDocument({ data })
-      destroyTask = () => loadingTask.destroy()
-      const doc = await loadingTask.promise
+      const mime = mimeForDocument('pdf', 'document.pdf', mimeType || blob.type)
+      const revived = await reviveBlob(blob, mime)
+      const bytes = new Uint8Array(await readArrayBuffer(revived))
+      if (cancelled) return
+      const { doc, destroy } = await openPdf(bytes)
+      destroyTask = () => destroy()
       if (cancelled) {
-        await loadingTask.destroy()
+        await destroy()
         return
       }
-      const cssWidth = host.clientWidth || Math.min(window.innerWidth, 430)
+      const cssWidth = await waitWidth(host)
+      if (cancelled) return
       const dpr = Math.min(2, window.devicePixelRatio || 1)
       for (let i = 1; i <= doc.numPages; i++) {
         const page = await doc.getPage(i)
         if (cancelled) return
         const unscaled = page.getViewport({ scale: 1 })
-        const viewport = page.getViewport({ scale: (cssWidth / unscaled.width) * dpr })
+        const fit = cssWidth / Math.max(1, unscaled.width)
+        const scale = Math.min(
+          fit * dpr,
+          CANVAS_MAX / Math.max(1, unscaled.width),
+          CANVAS_MAX / Math.max(1, unscaled.height),
+        )
+        const viewport = page.getViewport({ scale: Math.max(0.25, scale) })
         const canvas = document.createElement('canvas')
         canvas.width = Math.max(1, Math.floor(viewport.width))
         canvas.height = Math.max(1, Math.floor(viewport.height))
@@ -38,12 +73,16 @@ export default function PdfScroll({ blob }: { blob: Blob }) {
         const ctx = canvas.getContext('2d', { alpha: false })
         if (!ctx) throw new Error('canvas')
         host.appendChild(canvas)
+        if (i === 1) setStatus('ready')
         await page.render({ canvas, canvasContext: ctx, viewport }).promise
         page.cleanup()
       }
       if (!cancelled) setStatus('ready')
     })().catch(() => {
-      if (!cancelled) setStatus('error')
+      if (!cancelled) {
+        setStatus('error')
+        onError?.()
+      }
     })
 
     return () => {
@@ -51,17 +90,11 @@ export default function PdfScroll({ blob }: { blob: Blob }) {
       host.replaceChildren()
       void destroyTask?.()
     }
-  }, [blob])
+  }, [blob, mimeType, onError])
 
   return (
     <div className="preview-full-scroll" data-pdf-status={status}>
       {status === 'loading' && <p className="glyph">Loading preview…</p>}
-      {status === 'error' && (
-        <div className="office-fallback">
-          <strong>Preview unavailable</strong>
-          <p>This PDF can’t preview here. Tap anywhere to go back.</p>
-        </div>
-      )}
       <div ref={hostRef} className="pdf-pages" />
     </div>
   )

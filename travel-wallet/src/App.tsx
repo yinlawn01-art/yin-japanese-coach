@@ -14,6 +14,7 @@ import {
   touchDocument,
   writeActiveTabId,
 } from './db.ts'
+import FileFallback from './FileFallback.tsx'
 import {
   ACCEPT_ATTR,
   cardTone,
@@ -22,8 +23,10 @@ import {
   formatWhen,
   guessLabel,
   makeThumbnail,
+  mimeForDocument,
   newId,
 } from './files.ts'
+import ImagePreview from './ImagePreview.tsx'
 import OfflineBadge from './OfflineBadge.tsx'
 import PdfScroll from './PdfScroll.tsx'
 import {
@@ -198,7 +201,7 @@ export default function App() {
       setQueue([])
       return
     }
-    const mimeType = draft.file.type || fallbackMime(draft.kind, draft.file.name)
+    const mimeType = mimeForDocument(draft.kind, draft.file.name, draft.file.type)
     const blob =
       draft.file.type === mimeType ? draft.file : new Blob([draft.file], { type: mimeType })
     const thumbnail = await makeThumbnail(draft.file, draft.kind)
@@ -245,7 +248,7 @@ export default function App() {
       showToast(classified.reason)
       return
     }
-    const mimeType = file.type || fallbackMime(classified.kind, file.name)
+    const mimeType = mimeForDocument(classified.kind, file.name, file.type)
     const blob = file.type === mimeType ? file : new Blob([file], { type: mimeType })
     const thumbnail = await makeThumbnail(file, classified.kind)
     const next: TravelDocument = {
@@ -725,15 +728,6 @@ function ColorPicker({
   )
 }
 
-function fallbackMime(kind: TravelDocument['kind'], name: string): string {
-  if (kind === 'pdf') return 'application/pdf'
-  if (kind === 'word') return name.endsWith('.doc') ? 'application/msword' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-  if (kind === 'excel') return name.endsWith('.xls') ? 'application/vnd.ms-excel' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-  if (name.toLowerCase().endsWith('.png')) return 'image/png'
-  if (name.toLowerCase().endsWith('.webp')) return 'image/webp'
-  return 'image/jpeg'
-}
-
 function PassCard({
   doc,
   now,
@@ -860,9 +854,15 @@ function useTapToClose(onClose: () => void) {
 }
 
 function FullScreenDoc({ doc, onClose }: { doc: TravelDocument; onClose: () => void }) {
-  const url = useObjectUrl(doc.kind === 'image' ? doc.blob : null)
   const [previewFailed, setPreviewFailed] = useState(false)
   const tap = useTapToClose(onClose)
+  const failPreview = useCallback(() => setPreviewFailed(true), [])
+  const office = doc.kind === 'word' || doc.kind === 'excel'
+  const showFallback = office || previewFailed
+
+  useEffect(() => {
+    setPreviewFailed(false)
+  }, [doc.id])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -890,19 +890,11 @@ function FullScreenDoc({ doc, onClose }: { doc: TravelDocument; onClose: () => v
       aria-label={doc.label}
       {...tap}
     >
-      {doc.kind === 'image' && url && !previewFailed && (
-        <div className="preview-full-frame">
-          <img src={url} alt={doc.label} onError={() => setPreviewFailed(true)} />
-        </div>
+      {doc.kind === 'image' && !previewFailed && <ImagePreview doc={doc} onFail={failPreview} />}
+      {doc.kind === 'pdf' && !previewFailed && (
+        <PdfScroll blob={doc.blob} mimeType={doc.mimeType} onError={failPreview} />
       )}
-      {doc.kind === 'image' && !url && !previewFailed && <p className="glyph">Loading preview…</p>}
-      {doc.kind === 'pdf' && <PdfScroll blob={doc.blob} />}
-      {(previewFailed || doc.kind === 'word' || doc.kind === 'excel') && (
-        <div className="office-fallback">
-          <strong>{doc.label}</strong>
-          <p>This file can’t preview here. Tap anywhere to go back.</p>
-        </div>
-      )}
+      {showFallback && <FileFallback doc={doc} reason={office ? 'office' : 'broken'} />}
     </div>,
     document.body,
   )

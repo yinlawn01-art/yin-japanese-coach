@@ -831,6 +831,14 @@ button {
   cursor: zoom-out;
 }
 
+.preview-full > .glyph {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+}
+
 .preview-full-frame {
   position: absolute;
   inset: 0;
@@ -878,9 +886,16 @@ button {
 }
 
 .office-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   text-align: center;
-  padding: 28px;
+  padding: 28px 24px calc(28px + env(safe-area-inset-bottom, 0px));
   color: var(--muted);
+  pointer-events: auto;
 }
 
 .office-fallback strong {
@@ -889,6 +904,37 @@ button {
   font-family: var(--font-display);
   font-size: 28px;
   margin-bottom: 8px;
+}
+
+.fallback-file {
+  margin: 0 0 10px;
+  color: var(--gold-2);
+  font-size: 13px;
+  word-break: break-all;
+}
+
+.fallback-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: min(100%, 320px);
+  margin-top: 18px;
+}
+
+.fallback-actions .action:disabled {
+  opacity: 0.6;
+}
+
+.fallback-error {
+  margin: 12px 0 0;
+  color: #f3b4b4;
+  font-size: 14px;
+}
+
+.fallback-hint {
+  margin: 16px 0 0;
+  font-size: 13px;
+  opacity: 0.75;
 }
 
 .actions {
