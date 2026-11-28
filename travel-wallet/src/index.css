@@ -580,12 +580,16 @@ button {
 }
 
 .sheet-detail .sheet-bar {
-  padding: calc(36px + 1.25em) 16px 6px;
+  flex: none;
+  align-items: center;
+  min-height: calc(36px + 1.25em + 34px + 12px);
+  padding: calc(36px + 1.25em) 16px 12px;
 }
 
 .sheet-detail .sheet-bar h2 {
   font-size: 18px;
-  padding-top: 10px;
+  line-height: 1.2;
+  padding: 0;
 }
 
 .sheet-detail .icon-btn {
@@ -596,7 +600,7 @@ button {
 
 .sheet-detail .sheet-body {
   gap: 8px;
-  padding: 4px 18px 14px;
+  padding: 12px 18px 14px;
 }
 
 .sheet-detail .rename {
