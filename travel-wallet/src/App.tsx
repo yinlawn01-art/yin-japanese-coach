@@ -1,0 +1,604 @@
+import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react'
+import { deleteDocument, isIndexedDbAvailable, listDocuments, putDocument, touchDocument } from './db.ts'
+import {
+  ACCEPT_ATTR,
+  canPreviewInApp,
+  cardTone,
+  classifyFile,
+  downloadBlob,
+  formatBytes,
+  formatWhen,
+  guessLabel,
+  kindBadge,
+  makeThumbnail,
+  newId,
+  openBlobInTab,
+  shareDocument,
+} from './files.ts'
+import { LABEL_PRESETS, MAX_DOCUMENTS, type TravelDocument } from './types.ts'
+import { useObjectUrl } from './useObjectUrl.ts'
+
+type Toast = { id: number; text: string }
+type AddDraft = { file: File; kind: TravelDocument['kind']; label: string }
+
+export default function App() {
+  const [ready, setReady] = useState(false)
+  const [fatal, setFatal] = useState<string | null>(null)
+  const [docs, setDocs] = useState<TravelDocument[]>([])
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [queue, setQueue] = useState<AddDraft[]>([])
+  const [confirmId, setConfirmId] = useState<string | null>(null)
+  const [dropping, setDropping] = useState(false)
+  const [toast, setToast] = useState<Toast | null>(null)
+  const [canShare] = useState(() => typeof navigator.share === 'function')
+  const [now, setNow] = useState(() => Date.now())
+  const fileRef = useRef<HTMLInputElement>(null)
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const dragDepth = useRef(0)
+  const [wrapH, setWrapH] = useState(560)
+
+  const selected = docs.find((d) => d.id === selectedId) ?? null
+  const remaining = MAX_DOCUMENTS - docs.length
+  const full = remaining <= 0
+
+  const showToast = useCallback((text: string) => {
+    const id = Date.now()
+    setToast({ id, text })
+    window.setTimeout(() => {
+      setToast((cur) => (cur?.id === id ? null : cur))
+    }, 3400)
+  }, [])
+
+  const refresh = useCallback(async () => {
+    const rows = await listDocuments()
+    setDocs(rows)
+  }, [])
+
+  useEffect(() => {
+    if (!isIndexedDbAvailable()) {
+      setFatal('This browser cannot save files on-device. Try Chrome, Safari, or Firefox.')
+      return
+    }
+    let cancelled = false
+    listDocuments()
+      .then((rows) => {
+        if (!cancelled) {
+          setDocs(rows)
+          setReady(true)
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setFatal('Travel Wallet could not open local storage on this device.')
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(Date.now()), 30_000)
+    return () => window.clearInterval(t)
+  }, [])
+
+  useEffect(() => {
+    const el = wrapRef.current
+    if (!el) return
+    const measure = () => setWrapH(el.clientHeight)
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [ready])
+
+  const ingestFiles = useCallback(
+    async (list: FileList | File[]) => {
+      const files = Array.from(list)
+      if (files.length === 0) return
+      if (full) {
+        showToast('Wallet is full. Remove a document to add another. Maximum 10.')
+        return
+      }
+
+      const drafts: AddDraft[] = []
+      let blocked = false
+      for (const file of files) {
+        if (docs.length + drafts.length >= MAX_DOCUMENTS) {
+          blocked = true
+          break
+        }
+        const classified = classifyFile(file)
+        if (!classified.ok) {
+          showToast(classified.reason)
+          continue
+        }
+        drafts.push({ file, kind: classified.kind, label: guessLabel(file.name) })
+      }
+
+      if (blocked) {
+        showToast('Wallet is full. Remove a document to add another. Maximum 10.')
+      }
+      if (drafts.length) setQueue((q) => [...q, ...drafts])
+    },
+    [docs.length, full, showToast],
+  )
+
+  const onPick = () => {
+    if (full) {
+      showToast('Wallet is full. Remove a document to add another. Maximum 10.')
+      return
+    }
+    fileRef.current?.click()
+  }
+
+  const saveDraft = async (draft: AddDraft) => {
+    if (docs.length >= MAX_DOCUMENTS) {
+      showToast('Wallet is full. Remove a document to add another. Maximum 10.')
+      setQueue([])
+      return
+    }
+    const mimeType = draft.file.type || fallbackMime(draft.kind, draft.file.name)
+    const blob =
+      draft.file.type === mimeType ? draft.file : new Blob([draft.file], { type: mimeType })
+    const thumbnail = await makeThumbnail(draft.file, draft.kind)
+    const doc: TravelDocument = {
+      id: newId(),
+      label: draft.label.trim() || 'Document',
+      fileName: draft.file.name,
+      mimeType,
+      kind: draft.kind,
+      blob,
+      thumbnail,
+      addedAt: Date.now(),
+      lastUsedAt: Date.now(),
+      bytes: draft.file.size,
+    }
+    try {
+      await putDocument(doc)
+    } catch {
+      showToast('Could not save that file on this device.')
+      return
+    }
+    await refresh()
+    setQueue((q) => q.slice(1))
+  }
+
+  const rename = async (doc: TravelDocument, label: string) => {
+    const next = { ...doc, label: label.trim() || doc.label }
+    await putDocument(next)
+    setDocs((rows) => rows.map((r) => (r.id === next.id ? next : r)))
+  }
+
+  const markUsed = async (id: string) => {
+    const next = await touchDocument(id)
+    if (next) setDocs((rows) => rows.map((r) => (r.id === id ? next : r)))
+  }
+
+  const remove = async (id: string) => {
+    await deleteDocument(id)
+    setConfirmId(null)
+    setSelectedId(null)
+    await refresh()
+  }
+
+  const emptyCount = Math.max(0, remaining)
+  const slotCount = docs.length + emptyCount
+  const cardH = 76
+  const peek =
+    slotCount <= 1
+      ? cardH
+      : Math.min(70, Math.max(50, Math.floor((wrapH - cardH - 12) / (slotCount - 1))))
+  const stackHeight = slotCount <= 1 ? cardH + 8 : (slotCount - 1) * peek + cardH + 8
+
+  const onDragEnter = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault()
+    dragDepth.current += 1
+    setDropping(true)
+  }
+  const onDragOver = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault()
+    e.dataTransfer.dropEffect = 'copy'
+  }
+  const onDragLeave = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault()
+    dragDepth.current = Math.max(0, dragDepth.current - 1)
+    if (dragDepth.current === 0) setDropping(false)
+  }
+  const onDrop = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault()
+    dragDepth.current = 0
+    setDropping(false)
+    void ingestFiles(e.dataTransfer.files)
+  }
+
+  if (fatal) {
+    return (
+      <div className="fatal">
+        <div>
+          <h1>Travel Wallet</h1>
+          <p>{fatal}</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (!ready) {
+    return (
+      <div className="boot">
+        <div>
+          <h1>Travel Wallet</h1>
+          <p>Opening your pocket…</p>
+        </div>
+      </div>
+    )
+  }
+
+  const draft = queue[0] ?? null
+
+  return (
+    <div className="stage">
+      <div className="desk-mark" aria-hidden="true">
+        <small>Carry less</small>
+        <span>Ready at the gate.</span>
+      </div>
+
+      <div
+        className={`billfold${dropping ? ' dropping' : ''}${selected || draft || confirmId ? ' has-sheet' : ''}`}
+        onDragEnter={onDragEnter}
+        onDragOver={onDragOver}
+        onDragLeave={onDragLeave}
+        onDrop={onDrop}
+      >
+        <div className="billfold-grain" />
+
+        <header className="topbar">
+          <div className="brand">
+            <small>Travel</small>
+            <h1>Wallet</h1>
+          </div>
+          <div className={`slots${full ? ' full' : ''}`} aria-live="polite">
+            {docs.length} / {MAX_DOCUMENTS}
+          </div>
+        </header>
+        <p className="hint">
+          {full
+            ? 'Ten documents packed. Remove one to add another.'
+            : docs.length === 0
+              ? 'Keep passports, visas, and bookings here — on this phone, no account.'
+              : `${remaining} empty slot${remaining === 1 ? '' : 's'} left. Tap a card to pull it out.`}
+        </p>
+
+        <div className="stack-wrap" ref={wrapRef}>
+          <div className="stack" style={{ height: stackHeight }}>
+            {docs.map((doc, index) => (
+              <PassCard
+                key={doc.id}
+                doc={doc}
+                now={now}
+                offset={index * peek}
+                zIndex={index + 1}
+                onOpen={() => {
+                  setSelectedId(doc.id)
+                  void markUsed(doc.id)
+                }}
+              />
+            ))}
+            {Array.from({ length: emptyCount }, (_, i) => (
+              <button
+                key={`empty-${i}`}
+                type="button"
+                className="empty-slot"
+                style={{ top: docs.length * peek + i * peek, zIndex: docs.length + i + 1 }}
+                onClick={onPick}
+              >
+                <b>Empty slot</b>
+                <span>{docs.length + i + 1} of {MAX_DOCUMENTS}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="dock">
+          <button type="button" className="primary" onClick={onPick}>
+            {full ? 'Wallet is full' : 'Add document'}
+          </button>
+        </div>
+
+        <input
+          ref={fileRef}
+          className="visually-hidden"
+          style={{ display: 'none' }}
+          type="file"
+          accept={ACCEPT_ATTR}
+          multiple
+          onChange={(e) => {
+            if (e.target.files) void ingestFiles(e.target.files)
+            e.target.value = ''
+          }}
+        />
+
+        {dropping && (
+          <div className="drop-veil">
+            <div>
+              <b>Drop to add</b>
+              <span>PDF, Word, Excel, or photos · {remaining} slot{remaining === 1 ? '' : 's'} left</span>
+            </div>
+          </div>
+        )}
+
+        {selected && (
+          <DetailSheet
+            key={selected.id}
+            doc={selected}
+            canShare={canShare}
+            onClose={() => setSelectedId(null)}
+            onRename={(label) => void rename(selected, label)}
+            onDownload={async () => {
+              downloadBlob(selected.fileName, selected.blob)
+              await markUsed(selected.id)
+            }}
+            onOpenTab={async () => {
+              openBlobInTab(selected.blob)
+              await markUsed(selected.id)
+            }}
+            onShare={async () => {
+              try {
+                await shareDocument(selected.fileName, selected.mimeType, selected.blob, selected.label)
+                await markUsed(selected.id)
+              } catch (err) {
+                if (err instanceof DOMException && err.name === 'AbortError') return
+                showToast('Sharing is not available for this file here. Download it instead.')
+              }
+            }}
+            onDelete={() => setConfirmId(selected.id)}
+          />
+        )}
+
+        {draft && (
+          <AddSheet
+            key={`${draft.file.name}-${draft.file.size}-${draft.file.lastModified}`}
+            draft={draft}
+            pending={queue.length}
+            remaining={remaining}
+            onCancel={() => setQueue([])}
+            onSkip={() => setQueue((q) => q.slice(1))}
+            onSave={(label) => void saveDraft({ ...draft, label })}
+          />
+        )}
+
+        {toast && <div className="toast" role="status">{toast.text}</div>}
+
+        {confirmId && (
+          <div className="modal-back">
+            <div className="modal" role="dialog" aria-labelledby="del-title">
+              <h3 id="del-title">Remove this document?</h3>
+              <p>It will be deleted from this device. You can add the file again later.</p>
+              <div className="modal-actions">
+                <button type="button" className="ghost" onClick={() => setConfirmId(null)}>
+                  Keep
+                </button>
+                <button type="button" className="danger" onClick={() => void remove(confirmId)}>
+                  Remove
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function fallbackMime(kind: TravelDocument['kind'], name: string): string {
+  if (kind === 'pdf') return 'application/pdf'
+  if (kind === 'word') return name.endsWith('.doc') ? 'application/msword' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  if (kind === 'excel') return name.endsWith('.xls') ? 'application/vnd.ms-excel' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  if (name.toLowerCase().endsWith('.png')) return 'image/png'
+  if (name.toLowerCase().endsWith('.webp')) return 'image/webp'
+  return 'image/jpeg'
+}
+
+function PassCard({
+  doc,
+  now,
+  offset,
+  zIndex,
+  onOpen,
+}: {
+  doc: TravelDocument
+  now: number
+  offset: number
+  zIndex: number
+  onOpen: () => void
+}) {
+  const thumbUrl = useObjectUrl(doc.thumbnail)
+  const used = doc.lastUsedAt !== doc.addedAt
+  return (
+    <button
+      type="button"
+      className={`pass ${cardTone(doc.label)}`}
+      style={{ top: offset, zIndex }}
+      onClick={onOpen}
+    >
+      <div className="pass-head">
+        <h2 className="pass-label">{doc.label}</h2>
+        <span className="badge">{kindBadge(doc.kind)}</span>
+      </div>
+      <div className="pass-meta">
+        {used ? 'Used' : 'Added'} {formatWhen(used ? doc.lastUsedAt : doc.addedAt, now)} · {formatBytes(doc.bytes)}
+      </div>
+      <div className="thumb">
+        {thumbUrl ? <img src={thumbUrl} alt="" /> : <span className="glyph">{kindBadge(doc.kind)}</span>}
+      </div>
+    </button>
+  )
+}
+
+function DetailSheet({
+  doc,
+  canShare,
+  onClose,
+  onRename,
+  onDownload,
+  onOpenTab,
+  onShare,
+  onDelete,
+}: {
+  doc: TravelDocument
+  canShare: boolean
+  onClose: () => void
+  onRename: (label: string) => void
+  onDownload: () => void
+  onOpenTab: () => void
+  onShare: () => void
+  onDelete: () => void
+}) {
+  const previewable = canPreviewInApp(doc.kind)
+  const url = useObjectUrl(previewable ? doc.blob : doc.thumbnail)
+  const [label, setLabel] = useState(doc.label)
+  const [previewFailed, setPreviewFailed] = useState(false)
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  return (
+    <section className="sheet" role="dialog" aria-label={doc.label}>
+      <div className="sheet-bar">
+        <button type="button" className="icon-btn" onClick={onClose} aria-label="Back to wallet">
+          ←
+        </button>
+        <h2>Document</h2>
+        <span className="badge">{kindBadge(doc.kind)}</span>
+      </div>
+      <div className="sheet-body">
+        <input
+          className="rename"
+          value={label}
+          aria-label="Document label"
+          onChange={(e) => setLabel(e.target.value)}
+          onBlur={() => {
+            if (label.trim() && label.trim() !== doc.label) onRename(label)
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
+          }}
+        />
+        <div className="pass-meta" style={{ padding: 0 }}>
+          {doc.fileName} · {formatBytes(doc.bytes)}
+        </div>
+        <div className="preview-stage">
+          {previewable && !url && !previewFailed && (
+            <p className="glyph">Loading preview…</p>
+          )}
+          {previewable && doc.kind === 'image' && url && !previewFailed && (
+            <img src={url} alt={doc.label} onError={() => setPreviewFailed(true)} />
+          )}
+          {previewable && doc.kind === 'pdf' && url && !previewFailed && (
+            <iframe title={doc.label} src={url} />
+          )}
+          {(!previewable || previewFailed) && (
+            <div className="office-fallback">
+              <strong>{kindBadge(doc.kind)}</strong>
+              <p>
+                {doc.kind === 'image'
+                  ? 'This photo format can’t preview here. Download or share it instead.'
+                  : 'Office files open best after download. Pull it out with Download or Share.'}
+              </p>
+            </div>
+          )}
+        </div>
+        <div className="actions">
+          {previewable && (
+            <button type="button" className="action" onClick={onOpenTab}>
+              Open
+            </button>
+          )}
+          <button type="button" className={`action${previewable ? '' : ' wide'}`} onClick={onDownload}>
+            Download
+          </button>
+          {canShare && (
+            <button type="button" className="action" onClick={onShare}>
+              Share
+            </button>
+          )}
+          <button type="button" className="action danger" onClick={onDelete}>
+            Delete
+          </button>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function AddSheet({
+  draft,
+  pending,
+  remaining,
+  onCancel,
+  onSkip,
+  onSave,
+}: {
+  draft: AddDraft
+  pending: number
+  remaining: number
+  onCancel: () => void
+  onSkip: () => void
+  onSave: (label: string) => void
+}) {
+  const [label, setLabel] = useState(draft.label)
+
+  return (
+    <section className="sheet" role="dialog" aria-label="Add document">
+      <div className="sheet-bar">
+        <button type="button" className="icon-btn" onClick={onCancel} aria-label="Cancel">
+          ✕
+        </button>
+        <h2>Name this card</h2>
+        <span className="badge">{kindBadge(draft.kind)}</span>
+      </div>
+      <div className="sheet-body">
+        <div className="file-chip">
+          <span>{draft.file.name}</span>
+          <span>{formatBytes(draft.file.size)}</span>
+        </div>
+        {pending > 1 && (
+          <div className="pass-meta" style={{ padding: 0 }}>
+            {pending} files in queue · {remaining} slot{remaining === 1 ? '' : 's'} left
+          </div>
+        )}
+        <input
+          className="label-input"
+          value={label}
+          onChange={(e) => setLabel(e.target.value.slice(0, 42))}
+          placeholder="Passport, visa, booking…"
+          autoFocus
+        />
+        <div className="presets">
+          {LABEL_PRESETS.map((preset) => (
+            <button
+              key={preset}
+              type="button"
+              className={`preset${label === preset ? ' on' : ''}`}
+              onClick={() => setLabel(preset)}
+            >
+              {preset}
+            </button>
+          ))}
+        </div>
+        <button type="button" className="primary" onClick={() => onSave(label.trim() || 'Document')}>
+          Save to wallet
+        </button>
+        {pending > 1 && (
+          <button type="button" className="ghost" onClick={onSkip}>
+            Skip this file
+          </button>
+        )}
+      </div>
+    </section>
+  )
+}
+
