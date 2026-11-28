@@ -34,9 +34,7 @@ export default function App() {
   const [canShare] = useState(() => typeof navigator.share === 'function')
   const [now, setNow] = useState(() => Date.now())
   const fileRef = useRef<HTMLInputElement>(null)
-  const wrapRef = useRef<HTMLDivElement>(null)
   const dragDepth = useRef(0)
-  const [wrapH, setWrapH] = useState(560)
 
   const selected = docs.find((d) => d.id === selectedId) ?? null
   const remaining = MAX_DOCUMENTS - docs.length
@@ -97,16 +95,6 @@ export default function App() {
     const t = window.setInterval(() => setNow(Date.now()), 30_000)
     return () => window.clearInterval(t)
   }, [])
-
-  useEffect(() => {
-    const el = wrapRef.current
-    if (!el) return
-    const measure = () => setWrapH(el.clientHeight)
-    measure()
-    const ro = new ResizeObserver(measure)
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [ready])
 
   const ingestFiles = useCallback(
     async (list: FileList | File[]) => {
@@ -199,13 +187,6 @@ export default function App() {
   }
 
   const emptyCount = Math.max(0, remaining)
-  const slotCount = docs.length + emptyCount
-  const cardH = 38
-  const peek =
-    slotCount <= 1
-      ? cardH
-      : Math.min(34, Math.max(26, Math.floor((wrapH - cardH - 12) / (slotCount - 1))))
-  const stackHeight = slotCount <= 1 ? cardH + 8 : (slotCount - 1) * peek + cardH + 8
 
   const onDragEnter = (e: DragEvent<HTMLDivElement>) => {
     e.preventDefault()
@@ -288,14 +269,13 @@ export default function App() {
               : `${remaining} empty slot${remaining === 1 ? '' : 's'} left. Tap a card to pull it out, or the pencil to rename.`}
         </p>
 
-        <div className="stack-wrap" ref={wrapRef}>
-          <div className="stack" style={{ height: stackHeight }}>
+        <div className="stack-wrap">
+          <div className="stack">
             {docs.map((doc, index) => (
               <PassCard
                 key={doc.id}
                 doc={doc}
                 now={now}
-                offset={index * peek}
                 zIndex={index + 1}
                 onOpen={() => {
                   setSelectedId(doc.id)
@@ -309,7 +289,7 @@ export default function App() {
                 key={`empty-${i}`}
                 type="button"
                 className="empty-slot"
-                style={{ top: docs.length * peek + i * peek, zIndex: docs.length + i + 1 }}
+                style={{ zIndex: docs.length + i + 1 }}
                 onClick={onPick}
               >
                 <b>Empty slot</b>
@@ -425,14 +405,12 @@ function fallbackMime(kind: TravelDocument['kind'], name: string): string {
 function PassCard({
   doc,
   now,
-  offset,
   zIndex,
   onOpen,
   onRename,
 }: {
   doc: TravelDocument
   now: number
-  offset: number
   zIndex: number
   onOpen: () => void
   onRename: (label: string) => void
@@ -452,7 +430,7 @@ function PassCard({
   return (
     <article
       className={`pass ${cardTone(doc.label)}`}
-      style={{ top: offset, zIndex }}
+      style={{ zIndex }}
       role="button"
       tabIndex={editing ? -1 : 0}
       onClick={() => {
