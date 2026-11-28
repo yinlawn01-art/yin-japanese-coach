@@ -705,6 +705,7 @@ button {
   inset: 0;
   z-index: 200;
   background: #050302;
+  cursor: zoom-out;
 }
 
 .preview-full-frame {
@@ -716,39 +717,41 @@ button {
   background: transparent;
 }
 
-.preview-full-frame.tap-exit {
-  cursor: zoom-out;
-}
-
-.preview-full-frame img,
-.preview-full-frame iframe {
+.preview-full-frame img {
   width: 100%;
   height: 100%;
   max-width: 100%;
   max-height: 100%;
-  border: 0;
-  background: #050302;
-}
-
-.preview-full-frame img {
   object-fit: contain;
   display: block;
+  border: 0;
+  background: #050302;
+  pointer-events: none;
 }
 
-.preview-full-close {
-  position: fixed;
-  top: max(14px, env(safe-area-inset-top));
-  right: max(14px, env(safe-area-inset-right));
-  z-index: 201;
-  border: 1px solid rgba(243, 221, 176, 0.35);
-  background: rgba(20, 12, 10, 0.82);
-  color: var(--gold-2);
-  border-radius: 999px;
-  padding: 10px 16px;
-  font-size: 14px;
-  font-weight: 650;
-  letter-spacing: 0.04em;
-  cursor: pointer;
+.preview-full-scroll {
+  position: absolute;
+  inset: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+}
+
+.pdf-pages {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 12px 28px;
+}
+
+.pdf-page {
+  width: 100%;
+  height: auto;
+  display: block;
+  background: #111;
+  pointer-events: none;
 }
 
 .office-fallback {

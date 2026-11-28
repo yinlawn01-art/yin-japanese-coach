@@ -1,21 +1,18 @@
-import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type DragEvent, type PointerEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { deleteDocument, isIndexedDbAvailable, listDocuments, putDocument, touchDocument } from './db.ts'
 import {
   ACCEPT_ATTR,
-  canPreviewInApp,
   cardTone,
   classifyFile,
-  downloadBlob,
   formatBytes,
   formatWhen,
   guessLabel,
   makeThumbnail,
   newId,
-  openBlobInTab,
-  shareDocument,
 } from './files.ts'
 import OfflineBadge from './OfflineBadge.tsx'
+import PdfScroll from './PdfScroll.tsx'
 import { LABEL_MAX, LABEL_PRESETS, MAX_DOCUMENTS, type TravelDocument } from './types.ts'
 import { useObjectUrl } from './useObjectUrl.ts'
 
@@ -28,10 +25,8 @@ export default function App() {
   const [docs, setDocs] = useState<TravelDocument[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [queue, setQueue] = useState<AddDraft[]>([])
-  const [confirmId, setConfirmId] = useState<string | null>(null)
   const [dropping, setDropping] = useState(false)
   const [toast, setToast] = useState<Toast | null>(null)
-  const [canShare] = useState(() => typeof navigator.share === 'function')
   const [now, setNow] = useState(() => Date.now())
   const fileRef = useRef<HTMLInputElement>(null)
   const dragDepth = useRef(0)
@@ -179,13 +174,6 @@ export default function App() {
     if (next) setDocs((rows) => rows.map((r) => (r.id === id ? next : r)))
   }
 
-  const remove = async (id: string) => {
-    await deleteDocument(id)
-    setConfirmId(null)
-    setSelectedId(null)
-    await refresh()
-  }
-
   const emptyCount = Math.max(0, remaining)
 
   const onDragEnter = (e: DragEvent<HTMLDivElement>) => {
@@ -241,7 +229,7 @@ export default function App() {
       </div>
 
       <div
-        className={`billfold${dropping ? ' dropping' : ''}${selected || draft || confirmId ? ' has-sheet' : ''}`}
+        className={`billfold${dropping ? ' dropping' : ''}${selected || draft ? ' has-sheet' : ''}`}
         onDragEnter={onDragEnter}
         onDragOver={onDragOver}
         onDragLeave={onDragLeave}
@@ -266,7 +254,7 @@ export default function App() {
             ? 'Ten documents packed. Remove one to add another.'
             : docs.length === 0
               ? 'Keep passports, IDs, and bookings here — on this phone, no account.'
-              : `${remaining} empty slot${remaining === 1 ? '' : 's'} left. Tap a card to pull it out, or the pencil to rename.`}
+              : `${remaining} empty slot${remaining === 1 ? '' : 's'} left. Tap a card to view it, or the pencil to rename.`}
         </p>
 
         <div className="stack-wrap">
@@ -331,31 +319,7 @@ export default function App() {
         )}
 
         {selected && (
-          <DetailSheet
-            key={selected.id}
-            doc={selected}
-            canShare={canShare}
-            onClose={() => setSelectedId(null)}
-            onRename={(label) => void rename(selected, label)}
-            onDownload={async () => {
-              downloadBlob(selected.fileName, selected.blob)
-              await markUsed(selected.id)
-            }}
-            onOpenTab={async () => {
-              openBlobInTab(selected.blob)
-              await markUsed(selected.id)
-            }}
-            onShare={async () => {
-              try {
-                await shareDocument(selected.fileName, selected.mimeType, selected.blob, selected.label)
-                await markUsed(selected.id)
-              } catch (err) {
-                if (err instanceof DOMException && err.name === 'AbortError') return
-                showToast('Sharing is not available for this file here. Download it instead.')
-              }
-            }}
-            onDelete={() => setConfirmId(selected.id)}
-          />
+          <FullScreenDoc key={selected.id} doc={selected} onClose={() => setSelectedId(null)} />
         )}
 
         {draft && (
@@ -371,23 +335,6 @@ export default function App() {
         )}
 
         {toast && <div className="toast" role="status">{toast.text}</div>}
-
-        {confirmId && (
-          <div className="modal-back">
-            <div className="modal" role="dialog" aria-labelledby="del-title">
-              <h3 id="del-title">Remove this document?</h3>
-              <p>It will be deleted from this device. You can add the file again later.</p>
-              <div className="modal-actions">
-                <button type="button" className="ghost" onClick={() => setConfirmId(null)}>
-                  Keep
-                </button>
-                <button type="button" className="danger" onClick={() => void remove(confirmId)}>
-                  Remove
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
     </div>
   )
@@ -494,170 +441,79 @@ function PassCard({
   )
 }
 
-function DetailSheet({
-  doc,
-  canShare,
-  onClose,
-  onRename,
-  onDownload,
-  onOpenTab,
-  onShare,
-  onDelete,
-}: {
-  doc: TravelDocument
-  canShare: boolean
-  onClose: () => void
-  onRename: (label: string) => void
-  onDownload: () => void
-  onOpenTab: () => void
-  onShare: () => void
-  onDelete: () => void
-}) {
-  const previewable = canPreviewInApp(doc.kind)
-  const url = useObjectUrl(previewable ? doc.blob : doc.thumbnail)
-  const [label, setLabel] = useState(doc.label)
+function useTapToClose(onClose: () => void) {
+  const origin = useRef<{ x: number; y: number } | null>(null)
+  const moved = useRef(false)
+  return {
+    onPointerDown: (e: PointerEvent) => {
+      if (e.button !== 0) return
+      origin.current = { x: e.clientX, y: e.clientY }
+      moved.current = false
+    },
+    onPointerMove: (e: PointerEvent) => {
+      if (!origin.current) return
+      const dx = e.clientX - origin.current.x
+      const dy = e.clientY - origin.current.y
+      if (dx * dx + dy * dy > 64) moved.current = true
+    },
+    onPointerUp: (e: PointerEvent) => {
+      if (e.button !== 0) return
+      if (origin.current && !moved.current) onClose()
+      origin.current = null
+    },
+    onPointerCancel: () => {
+      origin.current = null
+      moved.current = true
+    },
+  }
+}
+
+function FullScreenDoc({ doc, onClose }: { doc: TravelDocument; onClose: () => void }) {
+  const url = useObjectUrl(doc.kind === 'image' ? doc.blob : null)
   const [previewFailed, setPreviewFailed] = useState(false)
-  const [fullScreen, setFullScreen] = useState(false)
-  const canFullScreen = Boolean(previewable && url && !previewFailed)
+  const tap = useTapToClose(onClose)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return
-      if (fullScreen) {
-        e.preventDefault()
-        setFullScreen(false)
-        return
-      }
+      e.preventDefault()
       onClose()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose, fullScreen])
+  }, [onClose])
 
   useEffect(() => {
-    if (!fullScreen) return
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => {
       document.body.style.overflow = prev
     }
-  }, [fullScreen])
+  }, [])
 
-  const openFullScreen = () => {
-    if (canFullScreen) setFullScreen(true)
-  }
-
-  return (
-    <section className="sheet sheet-detail" role="dialog" aria-label={doc.label}>
-      <div className="sheet-bar">
-        <button type="button" className="icon-btn" onClick={onClose} aria-label="Back to wallet">
-          ←
-        </button>
-        <h2>Document</h2>
-        <span className="icon-btn" style={{ visibility: 'hidden' }} aria-hidden="true" />
-      </div>
-      <div className="sheet-body">
-        <input
-          className="rename"
-          value={label}
-          aria-label="Document label"
-          maxLength={LABEL_MAX}
-          onChange={(e) => setLabel(e.target.value.slice(0, LABEL_MAX))}
-          onBlur={() => {
-            const next = label.trim() || doc.label
-            setLabel(next)
-            if (next !== doc.label) onRename(next)
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
-            if (e.key === 'Escape') {
-              setLabel(doc.label)
-              ;(e.target as HTMLInputElement).blur()
-            }
-          }}
-        />
-        <p className="rename-hint">Tap the name to rename this card</p>
-        <div className="pass-meta" style={{ padding: 0 }}>
-          {doc.fileName} · {formatBytes(doc.bytes)}
+  return createPortal(
+    <div
+      className="preview-full"
+      role="dialog"
+      aria-modal="true"
+      aria-label={doc.label}
+      {...tap}
+    >
+      {doc.kind === 'image' && url && !previewFailed && (
+        <div className="preview-full-frame">
+          <img src={url} alt={doc.label} onError={() => setPreviewFailed(true)} />
         </div>
-        <div
-          className={`preview-stage${canFullScreen ? ' can-full' : ''}`}
-          role={canFullScreen ? 'button' : undefined}
-          tabIndex={canFullScreen ? 0 : undefined}
-          aria-label={canFullScreen ? 'View document full screen' : undefined}
-          onClick={openFullScreen}
-          onKeyDown={(e) => {
-            if (!canFullScreen) return
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault()
-              openFullScreen()
-            }
-          }}
-        >
-          {previewable && !url && !previewFailed && (
-            <p className="glyph">Loading preview…</p>
-          )}
-          {previewable && doc.kind === 'image' && url && !previewFailed && (
-            <img src={url} alt={doc.label} onError={() => setPreviewFailed(true)} />
-          )}
-          {previewable && doc.kind === 'pdf' && url && !previewFailed && (
-            <iframe title={doc.label} src={url} tabIndex={-1} />
-          )}
-          {(!previewable || previewFailed) && (
-            <div className="office-fallback">
-              <strong>Preview unavailable</strong>
-              <p>
-                {doc.kind === 'image'
-                  ? 'This file can’t preview here. Download or share it instead.'
-                  : 'This file opens best after download. Pull it out with Download or Share.'}
-              </p>
-            </div>
-          )}
-          {canFullScreen && <span className="preview-hit" aria-hidden="true" />}
+      )}
+      {doc.kind === 'image' && !url && !previewFailed && <p className="glyph">Loading preview…</p>}
+      {doc.kind === 'pdf' && <PdfScroll blob={doc.blob} />}
+      {(previewFailed || doc.kind === 'word' || doc.kind === 'excel') && (
+        <div className="office-fallback">
+          <strong>{doc.label}</strong>
+          <p>This file can’t preview here. Tap anywhere to go back.</p>
         </div>
-        {fullScreen &&
-          canFullScreen &&
-          url &&
-          createPortal(
-            <div className="preview-full" role="dialog" aria-modal="true" aria-label={`${doc.label} full screen`}>
-              <button
-                type="button"
-                className="preview-full-close"
-                onClick={() => setFullScreen(false)}
-                aria-label="Close full screen"
-              >
-                Close
-              </button>
-              <div
-                className={`preview-full-frame${doc.kind === 'image' ? ' tap-exit' : ''}`}
-                onClick={doc.kind === 'image' ? () => setFullScreen(false) : undefined}
-              >
-                {doc.kind === 'image' && <img src={url} alt={doc.label} />}
-                {doc.kind === 'pdf' && <iframe title={doc.label} src={url} />}
-              </div>
-            </div>,
-            document.body,
-          )}
-        <div className="actions">
-          {previewable && (
-            <button type="button" className="action" onClick={onOpenTab}>
-              Open
-            </button>
-          )}
-          <button type="button" className={`action${previewable ? '' : ' wide'}`} onClick={onDownload}>
-            Download
-          </button>
-          {canShare && (
-            <button type="button" className="action" onClick={onShare}>
-              Share
-            </button>
-          )}
-          <button type="button" className="action danger" onClick={onDelete}>
-            Delete
-          </button>
-        </div>
-      </div>
-    </section>
+      )}
+    </div>,
+    document.body,
   )
 }
 

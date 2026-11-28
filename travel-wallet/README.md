@@ -18,7 +18,7 @@ Open `http://127.0.0.1:5173`.
 
 - Tap **Add document** or drop a file onto the wallet
 - Name the card (Passport, ID(Taiwan), ID(Singapore), Travel doc1–5, Booking, …) and rename it later if you need to
-- Tap a card to preview (images and PDFs), then download, share, or delete
+- Tap a filled card to open the document full screen. Multi-page PDFs scroll. Tap the screen again to return to the wallet. Use the pencil to rename.
 - Ten cards maximum — empty slots stay visible until they are filled
 
 ## iPhone
@@ -38,7 +38,7 @@ What this PWA *can* ship:
 
 ## Offline
 
-After the first visit, the service worker caches the app shell (HTML, JS, CSS, icons, fonts, and the widget page). The wallet then opens with no network. Documents already in IndexedDB still preview, download, add, rename, and delete offline. Fonts are bundled locally — the app does not call a font CDN. An **Offline** pill appears when `navigator.onLine` is false.
+After the first visit, the service worker caches the app shell (HTML, JS, CSS, icons, fonts, and the widget page). The wallet then opens with no network. Documents already in IndexedDB still preview, add, and rename offline. Fonts are bundled locally — the app does not call a font CDN. An **Offline** pill appears when `navigator.onLine` is false.
 
 ## Demo seed (local only)
 
