@@ -1,6 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect width="64" height="64" rx="14" fill="#1c1410"/>
-  <rect x="10" y="16" width="44" height="32" rx="8" fill="#3a2018" stroke="#d4b483" stroke-width="2"/>
-  <rect x="10" y="22" width="44" height="20" rx="4" fill="#5c3d1e"/>
-  <circle cx="44" cy="32" r="5" fill="#d4b483"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" fill="none">
+  <rect width="1024" height="1024" fill="#120c0a"/>
+  <rect width="1024" height="1024" fill="url(#glow)"/>
+  <rect x="148" y="262" width="728" height="500" rx="96" fill="#2a1812" stroke="#d4b483" stroke-width="22"/>
+  <rect x="148" y="338" width="728" height="348" rx="56" fill="#5c3d1e"/>
+  <rect x="188" y="378" width="420" height="52" rx="12" fill="#d4b483" opacity="0.22"/>
+  <rect x="188" y="454" width="300" height="36" rx="10" fill="#f3ddb0" opacity="0.16"/>
+  <circle cx="736" cy="512" r="78" fill="#1c1410" stroke="#d4b483" stroke-width="18"/>
+  <circle cx="736" cy="512" r="28" fill="#d4b483"/>
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="20%" r="80%">
+      <stop offset="0%" stop-color="#3a2218"/>
+      <stop offset="100%" stop-color="#120c0a"/>
+    </radialGradient>
+  </defs>
 </svg>

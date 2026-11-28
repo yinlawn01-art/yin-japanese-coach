@@ -1,0 +1,53 @@
+import { deleteDocument, listDocuments, putDocument } from './db.ts'
+import { newId } from './files.ts'
+import type { TravelDocument } from './types.ts'
+
+export const SEED_LABELS = [
+  'ID(Taiwan)',
+  'ID(Singapore)',
+  'Travel doc1',
+  'Travel doc2',
+  'Travel doc3',
+  'Travel doc4',
+  'Travel doc5',
+  'Passport',
+] as const
+
+const TINY_PNG = Uint8Array.from(atob(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+), (c) => c.charCodeAt(0))
+
+export function shouldSeedFromUrl(): boolean {
+  if (typeof window === 'undefined') return false
+  return new URLSearchParams(window.location.search).get('seed') === '1'
+}
+
+export async function resetAndSeedDemo(): Promise<TravelDocument[]> {
+  const existing = await listDocuments()
+  await Promise.all(existing.map((doc) => deleteDocument(doc.id)))
+  const now = Date.now()
+  const blob = new Blob([TINY_PNG], { type: 'image/png' })
+  const seeded: TravelDocument[] = []
+  for (const [i, label] of SEED_LABELS.entries()) {
+    const doc: TravelDocument = {
+      id: newId(),
+      label,
+      fileName: `${label.replace(/[^\w]+/g, '-').toLowerCase()}.png`,
+      mimeType: 'image/png',
+      kind: 'image',
+      blob,
+      thumbnail: blob,
+      addedAt: now + i,
+      lastUsedAt: now + i,
+      bytes: blob.size,
+    }
+    await putDocument(doc)
+    seeded.push(doc)
+  }
+  if (typeof window !== 'undefined') {
+    const url = new URL(window.location.href)
+    url.searchParams.delete('seed')
+    window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`)
+  }
+  return seeded
+}

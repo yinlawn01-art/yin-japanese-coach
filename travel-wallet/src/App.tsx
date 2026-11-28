@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react'
 import { deleteDocument, isIndexedDbAvailable, listDocuments, putDocument, touchDocument } from './db.ts'
+import { resetAndSeedDemo, shouldSeedFromUrl } from './seed.ts'
 import {
   ACCEPT_ATTR,
   canPreviewInApp,
@@ -61,11 +62,18 @@ export default function App() {
     }
     let cancelled = false
     listDocuments()
-      .then((rows) => {
-        if (!cancelled) {
-          setDocs(rows)
-          setReady(true)
+      .then(async (rows) => {
+        if (cancelled) return
+        if (shouldSeedFromUrl()) {
+          const seeded = await resetAndSeedDemo()
+          if (!cancelled) {
+            setDocs(seeded)
+            setReady(true)
+          }
+          return
         }
+        setDocs(rows)
+        setReady(true)
       })
       .catch(() => {
         if (!cancelled) setFatal('Travel Wallet could not open local storage on this device.')

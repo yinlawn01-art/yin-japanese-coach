@@ -1,0 +1,29 @@
+{
+  "name": "Travel Wallet",
+  "short_name": "Wallet",
+  "description": "A phone-wallet for travel documents. Keep passports, IDs, and bookings on this device.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#120c0a",
+  "theme_color": "#120c0a",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-1024.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
