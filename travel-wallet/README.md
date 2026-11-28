@@ -2,6 +2,8 @@
 
 A phone-wallet for travel documents. Store up to 10 PDFs, Word/Excel files, and photos on this device. No account. Files stay in the browser (IndexedDB) and survive refresh.
 
+This is a **progressive web app**, not a native App Store app.
+
 ## Run locally
 
 ```bash
@@ -18,6 +20,21 @@ Open `http://127.0.0.1:5173`.
 - Name the card (Passport, ID(Taiwan), ID(Singapore), Travel doc1–5, Booking, …) and rename it later if you need to
 - Tap a card to preview (images and PDFs), then download, share, or delete
 - Ten cards maximum — empty slots stay visible until they are filled
+
+## Home screen widget
+
+True iOS widgets (WidgetKit / Lock Screen / StandBy) need a native wrapper. A website cannot install those.
+
+What this PWA *can* ship:
+
+- **Install the wallet:** iPhone Safari → Share → **Add to Home Screen**. Android Chrome can install from the browser menu. The web app manifest marks it `standalone`, with Apple `apple-mobile-web-app-capable` meta so it opens like an app (no Safari chrome).
+- **Compact widget view:** open `/widget` (or `/widget.html`). It shows 2–4 card names and the slot count. Tap the tile to open the full wallet.
+- **Pin the compact tile:** while on `/widget`, Add to Home Screen. That is an iOS web clip / installed PWA shortcut, not WidgetKit. Android can also long-press the installed app icon and use the **Wallet widget** manifest shortcut.
+- Manifest `shortcuts` are included for browsers that support them (Chrome/Android). iOS Safari does not show those shortcuts.
+
+## Demo seed (local only)
+
+`?seed=1` wipes IndexedDB and loads sample cards **only while `npm run dev` is running**. Production builds ignore it, so a published URL cannot be used to erase someone’s wallet.
 
 ## Build
 

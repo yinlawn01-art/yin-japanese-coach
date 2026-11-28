@@ -1,11 +1,16 @@
 {
+  "id": "/",
   "name": "Travel Wallet",
   "short_name": "Wallet",
   "description": "A phone-wallet for travel documents. Keep passports, IDs, and bookings on this device.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui", "browser"],
   "background_color": "#120c0a",
   "theme_color": "#120c0a",
+  "orientation": "portrait",
+  "categories": ["travel", "utilities"],
   "icons": [
     {
       "src": "/icon-192.png",
@@ -24,6 +29,22 @@
       "sizes": "1024x1024",
       "type": "image/png",
       "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Open wallet",
+      "short_name": "Wallet",
+      "description": "Open the full travel document wallet",
+      "url": "/",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Wallet widget",
+      "short_name": "Widget",
+      "description": "Compact card list and remaining slots",
+      "url": "/widget",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }

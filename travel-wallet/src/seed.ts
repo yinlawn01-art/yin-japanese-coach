@@ -17,12 +17,17 @@ const TINY_PNG = Uint8Array.from(atob(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
 ), (c) => c.charCodeAt(0))
 
+/** Demo wipe. Production builds never honor `?seed=1`. */
 export function shouldSeedFromUrl(): boolean {
+  if (!import.meta.env.DEV) return false
   if (typeof window === 'undefined') return false
   return new URLSearchParams(window.location.search).get('seed') === '1'
 }
 
 export async function resetAndSeedDemo(): Promise<TravelDocument[]> {
+  if (!import.meta.env.DEV) {
+    return listDocuments()
+  }
   const existing = await listDocuments()
   await Promise.all(existing.map((doc) => deleteDocument(doc.id)))
   const now = Date.now()

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react'
 import { deleteDocument, isIndexedDbAvailable, listDocuments, putDocument, touchDocument } from './db.ts'
-import { resetAndSeedDemo, shouldSeedFromUrl } from './seed.ts'
 import {
   ACCEPT_ATTR,
   canPreviewInApp,
@@ -63,13 +62,16 @@ export default function App() {
     listDocuments()
       .then(async (rows) => {
         if (cancelled) return
-        if (shouldSeedFromUrl()) {
-          const seeded = await resetAndSeedDemo()
-          if (!cancelled) {
-            setDocs(seeded)
-            setReady(true)
+        if (import.meta.env.DEV) {
+          const { resetAndSeedDemo, shouldSeedFromUrl } = await import('./seed.ts')
+          if (shouldSeedFromUrl()) {
+            const seeded = await resetAndSeedDemo()
+            if (!cancelled) {
+              setDocs(seeded)
+              setReady(true)
+            }
+            return
           }
-          return
         }
         const stale = rows.filter((doc) => doc.label.trim().toLowerCase() === 'photo')
         if (stale.length) {
@@ -316,6 +318,9 @@ export default function App() {
           <button type="button" className="primary" onClick={onPick}>
             {full ? 'Wallet is full' : 'Add document'}
           </button>
+          <a className="widget-entry" href="/widget">
+            Home screen widget
+          </a>
         </div>
 
         <input
