@@ -27,8 +27,12 @@ export default function App() {
   const [queue, setQueue] = useState<AddDraft[]>([])
   const [dropping, setDropping] = useState(false)
   const [toast, setToast] = useState<Toast | null>(null)
+  const [manageId, setManageId] = useState<string | null>(null)
+  const [confirmId, setConfirmId] = useState<string | null>(null)
   const [now, setNow] = useState(() => Date.now())
   const fileRef = useRef<HTMLInputElement>(null)
+  const replaceRef = useRef<HTMLInputElement>(null)
+  const replaceId = useRef<string | null>(null)
   const dragDepth = useRef(0)
 
   const selected = docs.find((d) => d.id === selectedId) ?? null
@@ -174,6 +178,49 @@ export default function App() {
     if (next) setDocs((rows) => rows.map((r) => (r.id === id ? next : r)))
   }
 
+  const replaceFile = async (file: File) => {
+    const id = replaceId.current
+    replaceId.current = null
+    const doc = docs.find((row) => row.id === id)
+    if (!doc) return
+    const classified = classifyFile(file)
+    if (!classified.ok) {
+      showToast(classified.reason)
+      return
+    }
+    const mimeType = file.type || fallbackMime(classified.kind, file.name)
+    const blob = file.type === mimeType ? file : new Blob([file], { type: mimeType })
+    const thumbnail = await makeThumbnail(file, classified.kind)
+    const next: TravelDocument = {
+      ...doc,
+      fileName: file.name,
+      mimeType,
+      kind: classified.kind,
+      blob,
+      thumbnail,
+      bytes: file.size,
+      lastUsedAt: Date.now(),
+    }
+    try {
+      await putDocument(next)
+    } catch {
+      showToast('Could not save that file on this device.')
+      return
+    }
+    setDocs((rows) => rows.map((row) => (row.id === next.id ? next : row)))
+  }
+
+  const remove = async (id: string) => {
+    await deleteDocument(id)
+    setConfirmId(null)
+    setManageId(null)
+    if (selectedId === id) setSelectedId(null)
+    await refresh()
+  }
+
+  const manageDoc = docs.find((row) => row.id === manageId) ?? null
+  const confirmDoc = docs.find((row) => row.id === confirmId) ?? manageDoc
+
   const emptyCount = Math.max(0, remaining)
 
   const onDragEnter = (e: DragEvent<HTMLDivElement>) => {
@@ -254,7 +301,7 @@ export default function App() {
             ? 'Ten documents packed. Remove one to add another.'
             : docs.length === 0
               ? 'Keep passports, IDs, and bookings here — on this phone, no account.'
-              : `${remaining} empty slot${remaining === 1 ? '' : 's'} left. Tap a card to view it, or the pencil to rename.`}
+              : `${remaining} empty slot${remaining === 1 ? '' : 's'} left. Tap a name to rename, the pencil to replace or remove, or the card to view it.`}
         </p>
 
         <div className="stack-wrap">
@@ -270,6 +317,10 @@ export default function App() {
                   void markUsed(doc.id)
                 }}
                 onRename={(label) => void rename(doc, label)}
+                onManage={() => {
+                  setConfirmId(null)
+                  setManageId(doc.id)
+                }}
               />
             ))}
             {Array.from({ length: emptyCount }, (_, i) => (
@@ -308,6 +359,18 @@ export default function App() {
             e.target.value = ''
           }}
         />
+        <input
+          ref={replaceRef}
+          className="visually-hidden"
+          style={{ display: 'none' }}
+          type="file"
+          accept={ACCEPT_ATTR}
+          onChange={(e) => {
+            const file = e.target.files?.[0]
+            e.target.value = ''
+            if (file) void replaceFile(file)
+          }}
+        />
 
         {dropping && (
           <div className="drop-veil">
@@ -335,6 +398,69 @@ export default function App() {
         )}
 
         {toast && <div className="toast" role="status">{toast.text}</div>}
+
+        {manageDoc && !confirmId && (
+          <div className="modal-back" onClick={() => setManageId(null)}>
+            <div
+              className="modal"
+              role="dialog"
+              aria-labelledby="manage-title"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h3 id="manage-title">{manageDoc.label}</h3>
+              <p>Replace the file on this card, or remove it from the wallet.</p>
+              <div className="modal-actions">
+                <button
+                  type="button"
+                  className="ghost"
+                  onClick={() => {
+                    replaceId.current = manageDoc.id
+                    setManageId(null)
+                    replaceRef.current?.click()
+                  }}
+                >
+                  Replace file
+                </button>
+                <button type="button" className="danger" onClick={() => setConfirmId(manageDoc.id)}>
+                  Remove
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {confirmId && (
+          <div className="modal-back" onClick={() => setConfirmId(null)}>
+            <div
+              className="modal"
+              role="dialog"
+              aria-labelledby="del-title"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h3 id="del-title">Remove this document?</h3>
+              <p>
+                {confirmDoc
+                  ? `${confirmDoc.label} will be deleted from this device. You can add the file again later.`
+                  : 'It will be deleted from this device. You can add the file again later.'}
+              </p>
+              <div className="modal-actions">
+                <button
+                  type="button"
+                  className="ghost"
+                  onClick={() => {
+                    setConfirmId(null)
+                    if (!manageDoc) setManageId(null)
+                  }}
+                >
+                  Keep
+                </button>
+                <button type="button" className="danger" onClick={() => void remove(confirmId)}>
+                  Remove
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )
@@ -355,12 +481,14 @@ function PassCard({
   zIndex,
   onOpen,
   onRename,
+  onManage,
 }: {
   doc: TravelDocument
   now: number
   zIndex: number
   onOpen: () => void
   onRename: (label: string) => void
+  onManage: () => void
 }) {
   const thumbUrl = useObjectUrl(doc.thumbnail)
   const used = doc.lastUsedAt !== doc.addedAt
@@ -378,21 +506,12 @@ function PassCard({
     <article
       className={`pass ${cardTone(doc.label)}`}
       style={{ zIndex }}
-      role="button"
-      tabIndex={editing ? -1 : 0}
       onClick={() => {
         if (!editing) onOpen()
       }}
-      onKeyDown={(e) => {
-        if (editing) return
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault()
-          onOpen()
-        }
-      }}
     >
       <div className="pass-head">
-        <div className="pass-label-wrap">
+        <div className={`pass-label-wrap${editing ? ' editing' : ''}`}>
           {editing ? (
             <input
               className="pass-rename"
@@ -413,23 +532,33 @@ function PassCard({
               }}
             />
           ) : (
-            <h2 className="pass-label">{doc.label}</h2>
+            <button
+              type="button"
+              className="pass-label"
+              aria-label={`Rename ${doc.label}`}
+              onClick={(e) => {
+                e.stopPropagation()
+                setDraft(doc.label)
+                setEditing(true)
+              }}
+            >
+              {doc.label}
+            </button>
           )}
         </div>
-        {!editing && (
-          <button
-            type="button"
-            className="rename-btn"
-            aria-label={`Rename ${doc.label}`}
-            onClick={(e) => {
-              e.stopPropagation()
-              setDraft(doc.label)
-              setEditing(true)
-            }}
-          >
-            ✎
-          </button>
-        )}
+        <button
+          type="button"
+          className="pass-pencil"
+          aria-label={`Replace or remove ${doc.label}`}
+          onClick={(e) => {
+            e.stopPropagation()
+            setEditing(false)
+            setDraft(doc.label)
+            onManage()
+          }}
+        >
+          ✎
+        </button>
       </div>
       <div className="pass-meta">
         {used ? 'Used' : 'Added'} {formatWhen(used ? doc.lastUsedAt : doc.addedAt, now)} · {formatBytes(doc.bytes)}

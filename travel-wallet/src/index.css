@@ -330,7 +330,8 @@ button {
 .pass:focus-visible,
 .empty-slot:focus-visible,
 .icon-btn:focus-visible,
-.rename-btn:focus-visible,
+.pass-pencil:focus-visible,
+.pass-label:focus-visible,
 .action:focus-visible,
 .preset:focus-visible,
 .primary:focus-visible,
@@ -359,22 +360,36 @@ button {
 
 .pass-label {
   margin: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
   font-family: var(--font-display);
   font-size: 16px;
+  font-weight: 560;
   line-height: 1.15;
   letter-spacing: -0.03em;
+  text-align: left;
   min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  cursor: text;
 }
 
 .pass-label-wrap {
   min-width: 0;
-  flex: 1;
+  flex: 0 1 auto;
+  max-width: calc(100% - 40px);
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.pass-label-wrap.editing {
+  flex: 1;
+  max-width: calc(100% - 40px);
 }
 
 .pass-rename {
@@ -391,11 +406,12 @@ button {
   outline: 2px solid var(--gold);
 }
 
-.rename-btn {
+.pass-pencil {
   flex: none;
   width: 24px;
   height: 24px;
   margin-top: 0;
+  margin-left: auto;
   border-radius: 50%;
   border: 1px solid rgba(243, 221, 176, 0.28);
   background: rgba(0, 0, 0, 0.22);
@@ -861,7 +877,7 @@ button {
   background: rgba(8, 5, 4, 0.62);
   display: grid;
   place-items: end center;
-  padding: 18px;
+  padding: 18px 18px calc(18px + env(safe-area-inset-bottom, 0px));
 }
 
 .modal {
