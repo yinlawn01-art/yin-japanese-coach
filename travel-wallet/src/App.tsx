@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { deleteDocument, isIndexedDbAvailable, listDocuments, putDocument, touchDocument } from './db.ts'
 import {
   ACCEPT_ATTR,
@@ -538,14 +539,35 @@ function DetailSheet({
   const url = useObjectUrl(previewable ? doc.blob : doc.thumbnail)
   const [label, setLabel] = useState(doc.label)
   const [previewFailed, setPreviewFailed] = useState(false)
+  const [fullScreen, setFullScreen] = useState(false)
+  const canFullScreen = Boolean(previewable && url && !previewFailed)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key !== 'Escape') return
+      if (fullScreen) {
+        e.preventDefault()
+        setFullScreen(false)
+        return
+      }
+      onClose()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [onClose, fullScreen])
+
+  useEffect(() => {
+    if (!fullScreen) return
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = prev
+    }
+  }, [fullScreen])
+
+  const openFullScreen = () => {
+    if (canFullScreen) setFullScreen(true)
+  }
 
   return (
     <section className="sheet sheet-detail" role="dialog" aria-label={doc.label}>
@@ -580,7 +602,20 @@ function DetailSheet({
         <div className="pass-meta" style={{ padding: 0 }}>
           {doc.fileName} · {formatBytes(doc.bytes)}
         </div>
-        <div className="preview-stage">
+        <div
+          className={`preview-stage${canFullScreen ? ' can-full' : ''}`}
+          role={canFullScreen ? 'button' : undefined}
+          tabIndex={canFullScreen ? 0 : undefined}
+          aria-label={canFullScreen ? 'View document full screen' : undefined}
+          onClick={openFullScreen}
+          onKeyDown={(e) => {
+            if (!canFullScreen) return
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault()
+              openFullScreen()
+            }
+          }}
+        >
           {previewable && !url && !previewFailed && (
             <p className="glyph">Loading preview…</p>
           )}
@@ -588,7 +623,7 @@ function DetailSheet({
             <img src={url} alt={doc.label} onError={() => setPreviewFailed(true)} />
           )}
           {previewable && doc.kind === 'pdf' && url && !previewFailed && (
-            <iframe title={doc.label} src={url} />
+            <iframe title={doc.label} src={url} tabIndex={-1} />
           )}
           {(!previewable || previewFailed) && (
             <div className="office-fallback">
@@ -600,7 +635,31 @@ function DetailSheet({
               </p>
             </div>
           )}
+          {canFullScreen && <span className="preview-hit" aria-hidden="true" />}
         </div>
+        {fullScreen &&
+          canFullScreen &&
+          url &&
+          createPortal(
+            <div className="preview-full" role="dialog" aria-modal="true" aria-label={`${doc.label} full screen`}>
+              <button
+                type="button"
+                className="preview-full-close"
+                onClick={() => setFullScreen(false)}
+                aria-label="Close full screen"
+              >
+                Close
+              </button>
+              <div
+                className={`preview-full-frame${doc.kind === 'image' ? ' tap-exit' : ''}`}
+                onClick={doc.kind === 'image' ? () => setFullScreen(false) : undefined}
+              >
+                {doc.kind === 'image' && <img src={url} alt={doc.label} />}
+                {doc.kind === 'pdf' && <iframe title={doc.label} src={url} />}
+              </div>
+            </div>,
+            document.body,
+          )}
         <div className="actions">
           {previewable && (
             <button type="button" className="action" onClick={onOpenTab}>

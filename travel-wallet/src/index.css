@@ -636,6 +636,7 @@ button {
 }
 
 .preview-stage {
+  position: relative;
   flex: 1;
   min-height: 280px;
   border-radius: 20px;
@@ -644,6 +645,16 @@ button {
   border: 1px solid rgba(243, 221, 176, 0.12);
   display: grid;
   place-items: center;
+}
+
+.preview-stage.can-full {
+  cursor: zoom-in;
+}
+
+.preview-hit {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
 }
 
 .preview-stage img,
@@ -657,6 +668,55 @@ button {
 
 .preview-stage img {
   object-fit: contain;
+}
+
+.preview-full {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: #050302;
+}
+
+.preview-full-frame {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.preview-full-frame.tap-exit {
+  cursor: zoom-out;
+}
+
+.preview-full-frame img,
+.preview-full-frame iframe {
+  width: 100vw;
+  height: 100vh;
+  border: 0;
+  background: #050302;
+}
+
+.preview-full-frame img {
+  object-fit: contain;
+  display: block;
+}
+
+.preview-full-close {
+  position: fixed;
+  top: max(14px, env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right));
+  z-index: 201;
+  border: 1px solid rgba(243, 221, 176, 0.35);
+  background: rgba(20, 12, 10, 0.82);
+  color: var(--gold-2);
+  border-radius: 999px;
+  padding: 10px 16px;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  cursor: pointer;
 }
 
 .office-fallback {
