@@ -1,6 +1,6 @@
 # Travel Wallet
 
-A phone-wallet for travel documents. Store up to 10 PDFs, Word/Excel files, and photos on this device. No account. Files stay in the browser (IndexedDB) and survive refresh.
+A phone-wallet for travel documents. Five folder tabs on the right, each with up to 10 PDFs, Word/Excel files, and photos. No account. Files stay in the browser (IndexedDB, one store per tab) and survive refresh.
 
 This is a **progressive web app**, not a native App Store app.
 
@@ -19,7 +19,8 @@ Open `http://127.0.0.1:5173`.
 - Tap **Add document** or drop a file onto the wallet
 - Name the card (Passport, ID(Taiwan), ID(Singapore), Travel doc1–5, Booking, …) and rename it later if you need to
 - Tap a card’s **name** to rename it. Tap the **pencil** to replace the file or remove the card. Tap the rest of a filled card to open the document full screen. Multi-page PDFs scroll. Tap the screen again to return to the wallet.
-- Ten cards maximum — empty slots stay visible until they are filled
+- Five folders on the right edge. Tap a tab to open it; tap the open tab’s name to rename it. Each folder has its own 10 slots.
+- Ten cards maximum per folder — empty slots stay visible until they are filled
 
 ## iPhone
 

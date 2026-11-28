@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { isIndexedDbAvailable, listDocuments } from './db.ts'
+import { isIndexedDbAvailable, listDocuments, readActiveTabId } from './db.ts'
 import OfflineBadge from './OfflineBadge.tsx'
 import { cardTone } from './files.ts'
 import { MAX_DOCUMENTS, type TravelDocument } from './types.ts'
@@ -36,7 +36,7 @@ export default function Widget() {
       return
     }
     let cancelled = false
-    listDocuments()
+    listDocuments(readActiveTabId())
       .then((rows) => {
         if (!cancelled) setDocs(rows)
       })

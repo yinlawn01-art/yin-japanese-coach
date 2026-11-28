@@ -1,6 +1,18 @@
 import { useCallback, useEffect, useRef, useState, type DragEvent, type PointerEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { deleteDocument, isIndexedDbAvailable, listDocuments, putDocument, touchDocument } from './db.ts'
+import {
+  DEFAULT_TABS,
+  deleteDocument,
+  ensureTabs,
+  isIndexedDbAvailable,
+  listDocuments,
+  listTabs,
+  putDocument,
+  readActiveTabId,
+  renameTab,
+  touchDocument,
+  writeActiveTabId,
+} from './db.ts'
 import {
   ACCEPT_ATTR,
   cardTone,
@@ -13,7 +25,16 @@ import {
 } from './files.ts'
 import OfflineBadge from './OfflineBadge.tsx'
 import PdfScroll from './PdfScroll.tsx'
-import { LABEL_MAX, LABEL_PRESETS, MAX_DOCUMENTS, type TravelDocument } from './types.ts'
+import {
+  LABEL_MAX,
+  LABEL_PRESETS,
+  MAX_DOCUMENTS,
+  TAB_IDS,
+  TAB_NAME_MAX,
+  type TabId,
+  type TravelDocument,
+  type WalletTab,
+} from './types.ts'
 import { useObjectUrl } from './useObjectUrl.ts'
 
 type Toast = { id: number; text: string }
@@ -23,6 +44,9 @@ export default function App() {
   const [ready, setReady] = useState(false)
   const [fatal, setFatal] = useState<string | null>(null)
   const [docs, setDocs] = useState<TravelDocument[]>([])
+  const [tabs, setTabs] = useState<WalletTab[]>(DEFAULT_TABS)
+  const [tabId, setTabId] = useState<TabId>(() => readActiveTabId())
+  const [renamingTab, setRenamingTab] = useState<TabId | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [queue, setQueue] = useState<AddDraft[]>([])
   const [dropping, setDropping] = useState(false)
@@ -48,9 +72,9 @@ export default function App() {
   }, [])
 
   const refresh = useCallback(async () => {
-    const rows = await listDocuments()
+    const rows = await listDocuments(tabId)
     setDocs(rows)
-  }, [])
+  }, [tabId])
 
   useEffect(() => {
     if (!isIndexedDbAvailable()) {
@@ -58,25 +82,33 @@ export default function App() {
       return
     }
     let cancelled = false
-    listDocuments()
-      .then(async (rows) => {
+    ensureTabs()
+      .then(async (folderTabs) => {
         if (cancelled) return
+        setTabs(folderTabs)
+        const active = readActiveTabId()
+        setTabId(active)
         if (import.meta.env.DEV) {
           const { resetAndSeedDemo, shouldSeedFromUrl } = await import('./seed.ts')
           if (shouldSeedFromUrl()) {
             const seeded = await resetAndSeedDemo()
             if (!cancelled) {
+              setTabs(await listTabs())
+              setTabId('tab-1')
               setDocs(seeded)
               setReady(true)
             }
             return
           }
         }
-        const stale = rows.filter((doc) => doc.label.trim().toLowerCase() === 'photo')
-        if (stale.length) {
-          await Promise.all(stale.map((doc) => deleteDocument(doc.id)))
+        for (const id of TAB_IDS) {
+          const rows = await listDocuments(id)
+          const stale = rows.filter((doc) => doc.label.trim().toLowerCase() === 'photo')
+          if (stale.length) {
+            await Promise.all(stale.map((doc) => deleteDocument(id, doc.id)))
+          }
         }
-        const next = stale.length ? await listDocuments() : rows
+        const next = await listDocuments(active)
         if (!cancelled) {
           setDocs(next)
           setReady(true)
@@ -94,6 +126,21 @@ export default function App() {
     const t = window.setInterval(() => setNow(Date.now()), 30_000)
     return () => window.clearInterval(t)
   }, [])
+
+  useEffect(() => {
+    if (!ready) return
+    let cancelled = false
+    listDocuments(tabId)
+      .then((rows) => {
+        if (!cancelled) setDocs(rows)
+      })
+      .catch(() => {
+        if (!cancelled) setFatal('Travel Wallet could not open local storage on this device.')
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [ready, tabId])
 
   const ingestFiles = useCallback(
     async (list: FileList | File[]) => {
@@ -158,7 +205,7 @@ export default function App() {
       bytes: draft.file.size,
     }
     try {
-      await putDocument(doc)
+      await putDocument(tabId, doc)
     } catch {
       showToast('Could not save that file on this device.')
       return
@@ -169,12 +216,12 @@ export default function App() {
 
   const rename = async (doc: TravelDocument, label: string) => {
     const next = { ...doc, label: label.trim() || doc.label }
-    await putDocument(next)
+    await putDocument(tabId, next)
     setDocs((rows) => rows.map((r) => (r.id === next.id ? next : r)))
   }
 
   const markUsed = async (id: string) => {
-    const next = await touchDocument(id)
+    const next = await touchDocument(tabId, id)
     if (next) setDocs((rows) => rows.map((r) => (r.id === id ? next : r)))
   }
 
@@ -202,7 +249,7 @@ export default function App() {
       lastUsedAt: Date.now(),
     }
     try {
-      await putDocument(next)
+      await putDocument(tabId, next)
     } catch {
       showToast('Could not save that file on this device.')
       return
@@ -211,11 +258,31 @@ export default function App() {
   }
 
   const remove = async (id: string) => {
-    await deleteDocument(id)
+    await deleteDocument(tabId, id)
     setConfirmId(null)
     setManageId(null)
     if (selectedId === id) setSelectedId(null)
     await refresh()
+  }
+
+  const selectTab = (id: TabId) => {
+    if (id === tabId) {
+      setRenamingTab(id)
+      return
+    }
+    setRenamingTab(null)
+    setSelectedId(null)
+    setQueue([])
+    setManageId(null)
+    setConfirmId(null)
+    writeActiveTabId(id)
+    setTabId(id)
+  }
+
+  const commitTabName = async (id: TabId, name: string) => {
+    const next = await renameTab(id, name)
+    setTabs((rows) => rows.map((tab) => (tab.id === id ? next : tab)))
+    setRenamingTab(null)
   }
 
   const manageDoc = docs.find((row) => row.id === manageId) ?? null
@@ -276,12 +343,13 @@ export default function App() {
       </div>
 
       <div
-        className={`billfold${dropping ? ' dropping' : ''}${selected || draft ? ' has-sheet' : ''}`}
+        className={`folio${dropping ? ' dropping' : ''}${selected || draft ? ' has-sheet' : ''}`}
         onDragEnter={onDragEnter}
         onDragOver={onDragOver}
         onDragLeave={onDragLeave}
         onDrop={onDrop}
       >
+        <div className="billfold">
         <div className="billfold-grain" />
 
         <header className="topbar">
@@ -301,7 +369,7 @@ export default function App() {
             ? 'Ten documents packed. Remove one to add another.'
             : docs.length === 0
               ? 'Keep passports, IDs, and bookings here — on this phone, no account.'
-              : `${remaining} empty slot${remaining === 1 ? '' : 's'} left. Tap a name to rename, the pencil to replace or remove, or the card to view it.`}
+              : `${remaining} empty slot${remaining === 1 ? '' : 's'} left. Tap a name to rename, the pencil to replace or remove, or the card to view it. Tap a folder tab to switch; tap it again to rename.`}
         </p>
 
         <div className="stack-wrap">
@@ -398,6 +466,21 @@ export default function App() {
         )}
 
         {toast && <div className="toast" role="status">{toast.text}</div>}
+        </div>
+
+        <nav className="side-tabs" aria-label="Wallet folders">
+          {tabs.map((tab) => (
+            <SideTab
+              key={tab.id}
+              tab={tab}
+              active={tab.id === tabId}
+              renaming={renamingTab === tab.id}
+              onSelect={() => selectTab(tab.id)}
+              onRename={(name) => void commitTabName(tab.id, name)}
+              onCancel={() => setRenamingTab(null)}
+            />
+          ))}
+        </nav>
 
         {manageDoc && !confirmId && (
           <div className="modal-back" onClick={() => setManageId(null)}>
@@ -462,6 +545,65 @@ export default function App() {
           </div>
         )}
       </div>
+    </div>
+  )
+}
+
+function SideTab({
+  tab,
+  active,
+  renaming,
+  onSelect,
+  onRename,
+  onCancel,
+}: {
+  tab: WalletTab
+  active: boolean
+  renaming: boolean
+  onSelect: () => void
+  onRename: (name: string) => void
+  onCancel: () => void
+}) {
+  const [draft, setDraft] = useState(tab.name)
+
+  useEffect(() => {
+    setDraft(tab.name)
+  }, [tab.name, renaming])
+
+  const commit = () => {
+    onRename(draft)
+  }
+
+  return (
+    <div className={`side-tab${active ? ' on' : ''}`}>
+      {renaming && active ? (
+        <input
+          className="side-tab-rename"
+          value={draft}
+          aria-label="Folder name"
+          autoFocus
+          maxLength={TAB_NAME_MAX}
+          onChange={(e) => setDraft(e.target.value.slice(0, TAB_NAME_MAX))}
+          onBlur={commit}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
+            if (e.key === 'Escape') {
+              setDraft(tab.name)
+              onCancel()
+            }
+          }}
+        />
+      ) : (
+        <button
+          type="button"
+          className="side-tab-name"
+          aria-current={active ? 'page' : undefined}
+          aria-label={active ? `Rename ${tab.name}` : `Open ${tab.name}`}
+          onClick={onSelect}
+        >
+          {tab.name}
+        </button>
+      )}
     </div>
   )
 }

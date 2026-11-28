@@ -155,19 +155,40 @@ button {
   color: rgba(243, 221, 176, 0.28);
 }
 
+.folio {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 430px);
+  height: min(100svh - 56px, 900px);
+  max-width: 100%;
+  padding-right: 32px;
+}
+
+.folio.dropping .billfold {
+  outline: 2px dashed var(--gold);
+  outline-offset: -10px;
+}
+
+.folio.has-sheet .stack-wrap,
+.folio.has-sheet .dock,
+.folio.has-sheet .topbar,
+.folio.has-sheet .hint,
+.folio.has-sheet .widget-entry,
+.folio.has-sheet .side-tabs {
+  visibility: hidden;
+}
+
 .billfold {
   position: relative;
   z-index: 1;
   isolation: isolate;
-  width: min(100%, 430px);
-  height: min(100svh - 56px, 900px);
-  max-width: 100%;
+  width: 100%;
+  height: 100%;
   display: flex;
   flex-direction: column;
-  border-radius: 36px;
+  border-radius: 36px 12px 12px 36px;
   overflow: hidden;
   padding-left: env(safe-area-inset-left, 0px);
-  padding-right: env(safe-area-inset-right, 0px);
   background:
     linear-gradient(180deg, rgba(255, 220, 180, 0.06), transparent 28%),
     radial-gradient(circle at 20% 0%, rgba(90, 48, 32, 0.55), transparent 42%),
@@ -178,17 +199,76 @@ button {
     inset 0 0 0 1px rgba(212, 180, 131, 0.16);
 }
 
-.billfold.dropping {
-  outline: 2px dashed var(--gold);
-  outline-offset: -10px;
+.side-tabs {
+  position: absolute;
+  top: 13%;
+  bottom: 15%;
+  right: 0;
+  width: 34px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
 }
 
-.billfold.has-sheet .stack-wrap,
-.billfold.has-sheet .dock,
-.billfold.has-sheet .topbar,
-.billfold.has-sheet .hint,
-.billfold.has-sheet .widget-entry {
-  visibility: hidden;
+.side-tab {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin-left: -10px;
+  border-radius: 0 14px 14px 0;
+  border: 1.5px solid rgba(212, 180, 131, 0.38);
+  border-left: 0;
+  background:
+    linear-gradient(90deg, #24140f 0%, #1a100c 100%);
+  box-shadow: 4px 6px 14px rgba(0, 0, 0, 0.28);
+  overflow: hidden;
+}
+
+.side-tab:first-child {
+  flex: 1.45;
+}
+
+.side-tab.on {
+  background:
+    linear-gradient(90deg, #3d261c 0%, #2c1b14 100%);
+  border-color: rgba(232, 201, 140, 0.7);
+  box-shadow:
+    4px 6px 16px rgba(0, 0, 0, 0.32),
+    inset 0 1px 0 rgba(243, 221, 176, 0.2);
+}
+
+.side-tab-name,
+.side-tab-rename {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 0;
+  padding: 10px 0;
+  background: transparent;
+  color: var(--gold-2);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 560;
+  letter-spacing: 0.08em;
+  line-height: 1.1;
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  transform: rotate(180deg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.side-tab-rename {
+  color: var(--ink);
+  background: rgba(0, 0, 0, 0.35);
+  outline: 1px solid var(--gold);
+  cursor: text;
 }
 
 .billfold-grain {
@@ -332,6 +412,7 @@ button {
 .icon-btn:focus-visible,
 .pass-pencil:focus-visible,
 .pass-label:focus-visible,
+.side-tab-name:focus-visible,
 .action:focus-visible,
 .preset:focus-visible,
 .primary:focus-visible,
@@ -939,7 +1020,7 @@ button {
     display: flex;
   }
 
-  .billfold {
+  .folio {
     height: min(100svh - 56px, 860px);
   }
 }
@@ -959,12 +1040,20 @@ button {
     display: block;
   }
 
+  .folio {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: 100%;
+    padding-right: calc(30px + env(safe-area-inset-right, 0px));
+  }
+
   .billfold {
     width: 100%;
     max-width: none;
     height: 100%;
     max-height: 100%;
-    border-radius: 0;
+    border-radius: 0 10px 10px 0;
     box-shadow: none;
   }
 }

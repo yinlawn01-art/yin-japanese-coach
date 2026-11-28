@@ -1,6 +1,6 @@
-import { deleteDocument, listDocuments, putDocument } from './db.ts'
+import { clearTabDocuments, listDocuments, putDocument, resetTabNames, writeActiveTabId } from './db.ts'
 import { newId } from './files.ts'
-import type { TravelDocument } from './types.ts'
+import { TAB_IDS, type TravelDocument } from './types.ts'
 
 export const SEED_LABELS = [
   'ID(Taiwan)',
@@ -26,10 +26,11 @@ export function shouldSeedFromUrl(): boolean {
 
 export async function resetAndSeedDemo(): Promise<TravelDocument[]> {
   if (!import.meta.env.DEV) {
-    return listDocuments()
+    return listDocuments('tab-1')
   }
-  const existing = await listDocuments()
-  await Promise.all(existing.map((doc) => deleteDocument(doc.id)))
+  await Promise.all(TAB_IDS.map((id) => clearTabDocuments(id)))
+  await resetTabNames()
+  writeActiveTabId('tab-1')
   const now = Date.now()
   const blob = new Blob([TINY_PNG], { type: 'image/png' })
   const seeded: TravelDocument[] = []
@@ -46,7 +47,7 @@ export async function resetAndSeedDemo(): Promise<TravelDocument[]> {
       lastUsedAt: now + i,
       bytes: blob.size,
     }
-    await putDocument(doc)
+    await putDocument('tab-1', doc)
     seeded.push(doc)
   }
   if (typeof window !== 'undefined') {
