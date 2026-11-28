@@ -21,6 +21,10 @@ Open `http://127.0.0.1:5173`.
 - Tap a card to preview (images and PDFs), then download, share, or delete
 - Ten cards maximum — empty slots stay visible until they are filled
 
+## iPhone
+
+Laid out for iPhone 15 Pro Max at a CSS viewport of **430×932**. Safe-area insets keep content below the Dynamic Island and above the home indicator. The billfold fills the phone with no page overflow. Add to Home Screen uses a 180px (3x) apple-touch-icon and a 1290×2796 splash.
+
 ## Home screen widget
 
 True iOS widgets (WidgetKit / Lock Screen / StandBy) need a native wrapper. A website cannot install those.
