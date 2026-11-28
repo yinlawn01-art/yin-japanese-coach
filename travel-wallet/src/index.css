@@ -234,6 +234,7 @@ button {
 .pass:focus-visible,
 .empty-slot:focus-visible,
 .icon-btn:focus-visible,
+.rename-btn:focus-visible,
 .action:focus-visible,
 .preset:focus-visible,
 .primary:focus-visible,
@@ -265,6 +266,54 @@ button {
   font-size: 22px;
   line-height: 1.05;
   letter-spacing: -0.03em;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pass-label-wrap {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pass-rename {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: rgba(0, 0, 0, 0.28);
+  color: inherit;
+  font-family: var(--font-display);
+  font-size: 20px;
+  letter-spacing: -0.03em;
+  border-radius: 10px;
+  padding: 4px 8px;
+  outline: 2px solid var(--gold);
+}
+
+.rename-btn {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin-top: 2px;
+  border-radius: 50%;
+  border: 1px solid rgba(243, 221, 176, 0.28);
+  background: rgba(0, 0, 0, 0.22);
+  color: var(--gold-2);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  line-height: 1;
+}
+
+.rename-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
 }
 
 .badge {
@@ -308,11 +357,14 @@ button {
 .tone-passport {
   background: linear-gradient(160deg, #27456d 0%, #13253d 100%);
 }
-.tone-visa {
+.tone-id-tw {
   background: linear-gradient(160deg, #1d4f4c 0%, #102e2c 100%);
 }
-.tone-insurance {
-  background: linear-gradient(160deg, #2d4a38 0%, #15261c 100%);
+.tone-id-sg {
+  background: linear-gradient(160deg, #6a2430 0%, #351318 100%);
+}
+.tone-travel {
+  background: linear-gradient(160deg, #3a2f28 0%, #1b1612 100%);
 }
 .tone-booking {
   background: linear-gradient(160deg, #6a4420 0%, #321f10 100%);

@@ -1,4 +1,4 @@
-import { LABEL_PRESETS, MAX_FILE_BYTES, type DocKind, type LabelPreset } from './types.ts'
+import { LABEL_MAX, LABEL_PRESETS, MAX_FILE_BYTES, type DocKind, type LabelPreset } from './types.ts'
 
 const IMAGE_EXT = new Set(['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif'])
 const WORD_EXT = new Set(['doc', 'docx'])
@@ -78,20 +78,25 @@ export function guessLabel(fileName: string): string {
   const n = fileName.toLowerCase()
   const hits: Array<[RegExp, LabelPreset]> = [
     [/passport|passporte|epass/, 'Passport'],
-    [/visa/, 'Visa'],
-    [/insur|policy/, 'Insurance'],
+    [/taiwan|tw[-_ ]?id/, 'ID(Taiwan)'],
+    [/singapore|sg[-_ ]?id|singpass/, 'ID(Singapore)'],
     [/book|reserv|confirm/, 'Booking'],
     [/ticket|boarding|flight|e-?tix/, 'Ticket'],
     [/hotel|check-?in/, 'Hotel'],
     [/vaccin|vax|covid|immun/, 'Vaccine'],
     [/itinerar|schedule|plan/, 'Itinerary'],
+    [/travel[-_ ]?doc\s*1\b/, 'Travel doc1'],
+    [/travel[-_ ]?doc\s*2\b/, 'Travel doc2'],
+    [/travel[-_ ]?doc\s*3\b/, 'Travel doc3'],
+    [/travel[-_ ]?doc\s*4\b/, 'Travel doc4'],
+    [/travel[-_ ]?doc\s*5\b/, 'Travel doc5'],
   ]
   for (const [re, label] of hits) {
     if (re.test(n)) return label
   }
   const base = fileName.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim()
   if (!base) return 'Document'
-  return base.slice(0, 1).toUpperCase() + base.slice(1, 42)
+  return (base.slice(0, 1).toUpperCase() + base.slice(1, LABEL_MAX)).slice(0, LABEL_MAX)
 }
 
 export function isPreset(label: string): boolean {
@@ -161,13 +166,14 @@ export function newId(): string {
 export function cardTone(label: string): string {
   const key = label.toLowerCase()
   if (key.includes('passport')) return 'tone-passport'
-  if (key.includes('visa')) return 'tone-visa'
-  if (key.includes('insur')) return 'tone-insurance'
+  if (key.includes('taiwan')) return 'tone-id-tw'
+  if (key.includes('singapore')) return 'tone-id-sg'
   if (key.includes('book')) return 'tone-booking'
   if (key.includes('ticket') || key.includes('flight')) return 'tone-ticket'
   if (key.includes('hotel')) return 'tone-hotel'
   if (key.includes('vaccin') || key.includes('vax')) return 'tone-vaccine'
   if (key.includes('itiner')) return 'tone-itinerary'
+  if (key.includes('travel doc')) return 'tone-travel'
   return 'tone-default'
 }
 

@@ -15,7 +15,7 @@ import {
   openBlobInTab,
   shareDocument,
 } from './files.ts'
-import { LABEL_PRESETS, MAX_DOCUMENTS, type TravelDocument } from './types.ts'
+import { LABEL_MAX, LABEL_PRESETS, MAX_DOCUMENTS, type TravelDocument } from './types.ts'
 import { useObjectUrl } from './useObjectUrl.ts'
 
 type Toast = { id: number; text: string }
@@ -263,8 +263,8 @@ export default function App() {
           {full
             ? 'Ten documents packed. Remove one to add another.'
             : docs.length === 0
-              ? 'Keep passports, visas, and bookings here — on this phone, no account.'
-              : `${remaining} empty slot${remaining === 1 ? '' : 's'} left. Tap a card to pull it out.`}
+              ? 'Keep passports, IDs, and bookings here — on this phone, no account.'
+              : `${remaining} empty slot${remaining === 1 ? '' : 's'} left. Tap a card to pull it out, or the pencil to rename.`}
         </p>
 
         <div className="stack-wrap" ref={wrapRef}>
@@ -280,6 +280,7 @@ export default function App() {
                   setSelectedId(doc.id)
                   void markUsed(doc.id)
                 }}
+                onRename={(label) => void rename(doc, label)}
               />
             ))}
             {Array.from({ length: emptyCount }, (_, i) => (
@@ -403,24 +404,83 @@ function PassCard({
   offset,
   zIndex,
   onOpen,
+  onRename,
 }: {
   doc: TravelDocument
   now: number
   offset: number
   zIndex: number
   onOpen: () => void
+  onRename: (label: string) => void
 }) {
   const thumbUrl = useObjectUrl(doc.thumbnail)
   const used = doc.lastUsedAt !== doc.addedAt
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState(doc.label)
+
+  const commit = () => {
+    const next = draft.trim() || doc.label
+    setEditing(false)
+    setDraft(next)
+    if (next !== doc.label) onRename(next)
+  }
+
   return (
-    <button
-      type="button"
+    <article
       className={`pass ${cardTone(doc.label)}`}
       style={{ top: offset, zIndex }}
-      onClick={onOpen}
+      role="button"
+      tabIndex={editing ? -1 : 0}
+      onClick={() => {
+        if (!editing) onOpen()
+      }}
+      onKeyDown={(e) => {
+        if (editing) return
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          onOpen()
+        }
+      }}
     >
       <div className="pass-head">
-        <h2 className="pass-label">{doc.label}</h2>
+        <div className="pass-label-wrap">
+          {editing ? (
+            <input
+              className="pass-rename"
+              value={draft}
+              aria-label="Document label"
+              autoFocus
+              maxLength={LABEL_MAX}
+              onClick={(e) => e.stopPropagation()}
+              onChange={(e) => setDraft(e.target.value.slice(0, LABEL_MAX))}
+              onBlur={commit}
+              onKeyDown={(e) => {
+                e.stopPropagation()
+                if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
+                if (e.key === 'Escape') {
+                  setDraft(doc.label)
+                  setEditing(false)
+                }
+              }}
+            />
+          ) : (
+            <h2 className="pass-label">{doc.label}</h2>
+          )}
+        </div>
+        {!editing && (
+          <button
+            type="button"
+            className="rename-btn"
+            aria-label={`Rename ${doc.label}`}
+            onClick={(e) => {
+              e.stopPropagation()
+              setDraft(doc.label)
+              setEditing(true)
+            }}
+          >
+            ✎
+          </button>
+        )}
         <span className="badge">{kindBadge(doc.kind)}</span>
       </div>
       <div className="pass-meta">
@@ -429,7 +489,7 @@ function PassCard({
       <div className="thumb">
         {thumbUrl ? <img src={thumbUrl} alt="" /> : <span className="glyph">{kindBadge(doc.kind)}</span>}
       </div>
-    </button>
+    </article>
   )
 }
 
@@ -479,14 +539,22 @@ function DetailSheet({
           className="rename"
           value={label}
           aria-label="Document label"
-          onChange={(e) => setLabel(e.target.value)}
+          maxLength={LABEL_MAX}
+          onChange={(e) => setLabel(e.target.value.slice(0, LABEL_MAX))}
           onBlur={() => {
-            if (label.trim() && label.trim() !== doc.label) onRename(label)
+            const next = label.trim() || doc.label
+            setLabel(next)
+            if (next !== doc.label) onRename(next)
           }}
           onKeyDown={(e) => {
             if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
+            if (e.key === 'Escape') {
+              setLabel(doc.label)
+              ;(e.target as HTMLInputElement).blur()
+            }
           }}
         />
+        <p className="rename-hint">Tap the name to rename this card</p>
         <div className="pass-meta" style={{ padding: 0 }}>
           {doc.fileName} · {formatBytes(doc.bytes)}
         </div>
@@ -574,7 +642,8 @@ function AddSheet({
           className="label-input"
           value={label}
           onChange={(e) => setLabel(e.target.value.slice(0, 42))}
-          placeholder="Passport, visa, booking…"
+          placeholder="Passport, ID(Taiwan), Travel doc1…"
+          maxLength={LABEL_MAX}
           autoFocus
         />
         <div className="presets">

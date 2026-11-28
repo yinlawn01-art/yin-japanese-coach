@@ -17,15 +17,22 @@ export type TravelDocument = {
   bytes: number
 }
 
+export const LABEL_MAX = 42
+
 export const LABEL_PRESETS = [
   'Passport',
-  'Visa',
-  'Insurance',
+  'ID(Taiwan)',
+  'ID(Singapore)',
   'Booking',
   'Ticket',
   'Hotel',
   'Vaccine',
   'Itinerary',
+  'Travel doc1',
+  'Travel doc2',
+  'Travel doc3',
+  'Travel doc4',
+  'Travel doc5',
 ] as const
 
 export type LabelPreset = (typeof LABEL_PRESETS)[number]
