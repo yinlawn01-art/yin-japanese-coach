@@ -10,7 +10,6 @@ import {
   formatBytes,
   formatWhen,
   guessLabel,
-  kindBadge,
   makeThumbnail,
   newId,
   openBlobInTab,
@@ -496,13 +495,12 @@ function PassCard({
             ✎
           </button>
         )}
-        <span className="badge">{kindBadge(doc.kind, doc.fileName)}</span>
       </div>
       <div className="pass-meta">
         {used ? 'Used' : 'Added'} {formatWhen(used ? doc.lastUsedAt : doc.addedAt, now)} · {formatBytes(doc.bytes)}
       </div>
       <div className="thumb">
-        {thumbUrl ? <img src={thumbUrl} alt="" /> : <span className="glyph">{kindBadge(doc.kind, doc.fileName)}</span>}
+        {thumbUrl ? <img src={thumbUrl} alt="" /> : null}
       </div>
     </article>
   )
@@ -547,7 +545,7 @@ function DetailSheet({
           ←
         </button>
         <h2>Document</h2>
-        <span className="badge">{kindBadge(doc.kind, doc.fileName)}</span>
+        <span className="icon-btn" style={{ visibility: 'hidden' }} aria-hidden="true" />
       </div>
       <div className="sheet-body">
         <input
@@ -585,11 +583,11 @@ function DetailSheet({
           )}
           {(!previewable || previewFailed) && (
             <div className="office-fallback">
-              <strong>{kindBadge(doc.kind, doc.fileName)}</strong>
+              <strong>Preview unavailable</strong>
               <p>
                 {doc.kind === 'image'
-                  ? 'This photo format can’t preview here. Download or share it instead.'
-                  : 'Office files open best after download. Pull it out with Download or Share.'}
+                  ? 'This file can’t preview here. Download or share it instead.'
+                  : 'This file opens best after download. Pull it out with Download or Share.'}
               </p>
             </div>
           )}
@@ -641,7 +639,7 @@ function AddSheet({
           ✕
         </button>
         <h2>Name this card</h2>
-        <span className="badge">{kindBadge(draft.kind, draft.file.name)}</span>
+        <span className="icon-btn" style={{ visibility: 'hidden' }} aria-hidden="true" />
       </div>
       <div className="sheet-body">
         <div className="file-chip">

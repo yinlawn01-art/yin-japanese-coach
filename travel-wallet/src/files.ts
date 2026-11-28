@@ -61,25 +61,6 @@ export function classifyFile(file: File): { ok: true; kind: DocKind } | { ok: fa
   }
 }
 
-export function kindBadge(kind: DocKind, fileName = ''): string {
-  switch (kind) {
-    case 'pdf':
-      return 'PDF'
-    case 'word':
-      return 'Word'
-    case 'excel':
-      return 'Excel'
-    case 'image': {
-      const ext = extensionOf(fileName)
-      if (ext === 'jpg' || ext === 'jpeg') return 'JPG'
-      if (ext === 'png') return 'PNG'
-      if (ext === 'webp') return 'WEBP'
-      if (ext === 'heic' || ext === 'heif') return 'HEIC'
-      return 'JPG'
-    }
-  }
-}
-
 export function guessLabel(fileName: string): string {
   const n = fileName.toLowerCase()
   const hits: Array<[RegExp, LabelPreset]> = [
