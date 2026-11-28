@@ -580,7 +580,7 @@ button {
 }
 
 .sheet-detail .sheet-bar {
-  padding: 36px 16px 6px;
+  padding: calc(36px + 1.25em) 16px 6px;
 }
 
 .sheet-detail .sheet-bar h2 {
