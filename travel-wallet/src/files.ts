@@ -61,7 +61,7 @@ export function classifyFile(file: File): { ok: true; kind: DocKind } | { ok: fa
   }
 }
 
-export function kindBadge(kind: DocKind): string {
+export function kindBadge(kind: DocKind, fileName = ''): string {
   switch (kind) {
     case 'pdf':
       return 'PDF'
@@ -69,8 +69,14 @@ export function kindBadge(kind: DocKind): string {
       return 'Word'
     case 'excel':
       return 'Excel'
-    case 'image':
-      return 'Photo'
+    case 'image': {
+      const ext = extensionOf(fileName)
+      if (ext === 'jpg' || ext === 'jpeg') return 'JPG'
+      if (ext === 'png') return 'PNG'
+      if (ext === 'webp') return 'WEBP'
+      if (ext === 'heic' || ext === 'heif') return 'HEIC'
+      return 'JPG'
+    }
   }
 }
 
@@ -95,7 +101,7 @@ export function guessLabel(fileName: string): string {
     if (re.test(n)) return label
   }
   const base = fileName.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim()
-  if (!base) return 'Document'
+  if (!base || /^(photo|image|pic|picture|img)$/i.test(base)) return 'Document'
   return (base.slice(0, 1).toUpperCase() + base.slice(1, LABEL_MAX)).slice(0, LABEL_MAX)
 }
 

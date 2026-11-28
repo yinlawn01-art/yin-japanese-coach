@@ -72,8 +72,15 @@ export default function App() {
           }
           return
         }
-        setDocs(rows)
-        setReady(true)
+        const stale = rows.filter((doc) => doc.label.trim().toLowerCase() === 'photo')
+        if (stale.length) {
+          await Promise.all(stale.map((doc) => deleteDocument(doc.id)))
+        }
+        const next = stale.length ? await listDocuments() : rows
+        if (!cancelled) {
+          setDocs(next)
+          setReady(true)
+        }
       })
       .catch(() => {
         if (!cancelled) setFatal('Travel Wallet could not open local storage on this device.')
@@ -489,13 +496,13 @@ function PassCard({
             ✎
           </button>
         )}
-        <span className="badge">{kindBadge(doc.kind)}</span>
+        <span className="badge">{kindBadge(doc.kind, doc.fileName)}</span>
       </div>
       <div className="pass-meta">
         {used ? 'Used' : 'Added'} {formatWhen(used ? doc.lastUsedAt : doc.addedAt, now)} · {formatBytes(doc.bytes)}
       </div>
       <div className="thumb">
-        {thumbUrl ? <img src={thumbUrl} alt="" /> : <span className="glyph">{kindBadge(doc.kind)}</span>}
+        {thumbUrl ? <img src={thumbUrl} alt="" /> : <span className="glyph">{kindBadge(doc.kind, doc.fileName)}</span>}
       </div>
     </article>
   )
@@ -540,7 +547,7 @@ function DetailSheet({
           ←
         </button>
         <h2>Document</h2>
-        <span className="badge">{kindBadge(doc.kind)}</span>
+        <span className="badge">{kindBadge(doc.kind, doc.fileName)}</span>
       </div>
       <div className="sheet-body">
         <input
@@ -578,7 +585,7 @@ function DetailSheet({
           )}
           {(!previewable || previewFailed) && (
             <div className="office-fallback">
-              <strong>{kindBadge(doc.kind)}</strong>
+              <strong>{kindBadge(doc.kind, doc.fileName)}</strong>
               <p>
                 {doc.kind === 'image'
                   ? 'This photo format can’t preview here. Download or share it instead.'
@@ -634,7 +641,7 @@ function AddSheet({
           ✕
         </button>
         <h2>Name this card</h2>
-        <span className="badge">{kindBadge(draft.kind)}</span>
+        <span className="badge">{kindBadge(draft.kind, draft.file.name)}</span>
       </div>
       <div className="sheet-body">
         <div className="file-chip">
