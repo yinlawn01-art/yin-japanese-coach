@@ -27,21 +27,22 @@ function pickPreview(docs: TravelDocument[]): TravelDocument[] {
 
 export default function Widget() {
   const [docs, setDocs] = useState<TravelDocument[] | null>(null)
-  const [fatal, setFatal] = useState<string | null>(null)
 
   useEffect(() => {
     document.title = 'Wallet'
-    if (!isIndexedDbAvailable()) {
-      setFatal('This browser cannot read on-device files.')
-      return
-    }
     let cancelled = false
+    if (!isIndexedDbAvailable()) {
+      setDocs([])
+      return () => {
+        cancelled = true
+      }
+    }
     listDocuments(readActiveTabId())
       .then((rows) => {
         if (!cancelled) setDocs(rows)
       })
       .catch(() => {
-        if (!cancelled) setFatal('Travel Wallet could not open local storage on this device.')
+        if (!cancelled) setDocs([])
       })
     return () => {
       cancelled = true
@@ -70,15 +71,13 @@ export default function Widget() {
           </span>
         </header>
 
-        {fatal && <p className="ios-widget-empty">{fatal}</p>}
+        {docs === null && <p className="ios-widget-empty">Opening your pocket…</p>}
 
-        {!fatal && docs === null && <p className="ios-widget-empty">Opening your pocket…</p>}
-
-        {!fatal && docs && docs.length === 0 && (
+        {docs && docs.length === 0 && (
           <p className="ios-widget-empty">No documents yet. Tap to open the wallet and add one.</p>
         )}
 
-        {!fatal && preview.length > 0 && (
+        {preview.length > 0 && (
           <ul className="ios-widget-list">
             {preview.map((doc) => (
               <li key={doc.id}>
@@ -95,7 +94,7 @@ export default function Widget() {
           </p>
         )}
 
-        {!fatal && extra === 0 && docs && docs.length > 0 && (
+        {extra === 0 && docs && docs.length > 0 && (
           <p className="ios-widget-more">Tap to open wallet</p>
         )}
       </button>

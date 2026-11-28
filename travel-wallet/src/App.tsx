@@ -42,7 +42,6 @@ type AddDraft = { file: File; kind: TravelDocument['kind']; label: string }
 
 export default function App() {
   const [ready, setReady] = useState(false)
-  const [fatal, setFatal] = useState<string | null>(null)
   const [docs, setDocs] = useState<TravelDocument[]>([])
   const [tabs, setTabs] = useState<WalletTab[]>(DEFAULT_TABS)
   const [tabId, setTabId] = useState<TabId>(() => readActiveTabId())
@@ -77,10 +76,6 @@ export default function App() {
   }, [tabId])
 
   useEffect(() => {
-    if (!isIndexedDbAvailable()) {
-      setFatal('This browser cannot save files on-device. Try Chrome, Safari, or Firefox.')
-      return
-    }
     let cancelled = false
     ensureTabs()
       .then(async (folderTabs) => {
@@ -102,25 +97,36 @@ export default function App() {
           }
         }
         for (const id of TAB_IDS) {
-          const rows = await listDocuments(id)
-          const stale = rows.filter((doc) => doc.label.trim().toLowerCase() === 'photo')
-          if (stale.length) {
-            await Promise.all(stale.map((doc) => deleteDocument(id, doc.id)))
+          try {
+            const rows = await listDocuments(id)
+            const stale = rows.filter((doc) => doc.label.trim().toLowerCase() === 'photo')
+            if (stale.length) {
+              await Promise.all(stale.map((doc) => deleteDocument(id, doc.id)))
+            }
+          } catch {
+            /* one folder failing must not block the others */
           }
         }
-        const next = await listDocuments(active)
+        const next = await listDocuments(active).catch(() => [] as TravelDocument[])
         if (!cancelled) {
           setDocs(next)
           setReady(true)
+          if (!isIndexedDbAvailable()) {
+            showToast('This browser cannot keep files after refresh. You can still use the wallet for now.')
+          }
         }
       })
       .catch(() => {
-        if (!cancelled) setFatal('Travel Wallet could not open local storage on this device.')
+        if (cancelled) return
+        setTabs(DEFAULT_TABS)
+        setDocs([])
+        setReady(true)
+        showToast('On-device storage had a problem. The wallet is still open; files may not persist.')
       })
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [showToast])
 
   useEffect(() => {
     const t = window.setInterval(() => setNow(Date.now()), 30_000)
@@ -135,7 +141,7 @@ export default function App() {
         if (!cancelled) setDocs(rows)
       })
       .catch(() => {
-        if (!cancelled) setFatal('Travel Wallet could not open local storage on this device.')
+        if (!cancelled) setDocs([])
       })
     return () => {
       cancelled = true
@@ -309,17 +315,6 @@ export default function App() {
     dragDepth.current = 0
     setDropping(false)
     void ingestFiles(e.dataTransfer.files)
-  }
-
-  if (fatal) {
-    return (
-      <div className="fatal">
-        <div>
-          <h1>Travel Wallet</h1>
-          <p>{fatal}</p>
-        </div>
-      </div>
-    )
   }
 
   if (!ready) {

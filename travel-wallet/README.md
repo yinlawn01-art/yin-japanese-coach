@@ -39,7 +39,7 @@ What this PWA *can* ship:
 
 ## Offline
 
-After the first visit, the service worker caches the app shell (HTML, JS, CSS, icons, fonts, and the widget page). The wallet then opens with no network. Documents already in IndexedDB still preview, add, rename, replace, and delete offline. Fonts are bundled locally — the app does not call a font CDN. An **Offline** pill appears when `navigator.onLine` is false.
+After the first visit, the service worker caches the app shell (HTML, JS, CSS, icons, fonts, and the widget page). The wallet then opens with no network. Documents already in IndexedDB still preview, add, rename, replace, and delete offline. Fonts are bundled locally — the app does not call a font CDN. An **Offline** pill appears when `navigator.onLine` is false. Each folder uses its own IndexedDB store (`docs-tab-1` … `docs-tab-5`). A blocked or half-upgraded database (Safari / iOS PWA / private mode) no longer blanks the app: missing stores are created, the old `documents` store is copied into the first folder, and the wallet still opens if one folder fails.
 
 ## Demo seed (local only)
 
