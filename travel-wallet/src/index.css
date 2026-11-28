@@ -1,3 +1,51 @@
+@font-face {
+  font-family: 'Outfit';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/outfit-400.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Outfit';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/outfit-500.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Outfit';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/outfit-600.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Outfit';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/outfit-700.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Fraunces';
+  font-style: normal;
+  font-weight: 560;
+  font-display: swap;
+  src: url('/fonts/fraunces-600.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Fraunces';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/fraunces-700.woff2') format('woff2');
+}
+
 :root {
   --bg-0: #0e0908;
   --bg-1: #1a110e;
@@ -174,6 +222,33 @@ button {
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.04em;
+}
+
+.topbar-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.offline-pill {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold-2);
+  background: rgba(0, 0, 0, 0.58);
+  border: 1px solid rgba(243, 221, 176, 0.28);
+}
+
+.widget-stage .offline-pill {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  z-index: 8;
+  transform: translateX(-50%);
 }
 
 .slots.full {
@@ -502,6 +577,53 @@ button {
   margin: 0;
   font-family: var(--font-display);
   font-size: 22px;
+}
+
+.sheet-detail .sheet-bar {
+  padding: 36px 16px 6px;
+}
+
+.sheet-detail .sheet-bar h2 {
+  font-size: 18px;
+  padding-top: 10px;
+}
+
+.sheet-detail .icon-btn {
+  width: 34px;
+  height: 34px;
+  font-size: 15px;
+}
+
+.sheet-detail .sheet-body {
+  gap: 8px;
+  padding: 4px 18px 14px;
+}
+
+.sheet-detail .rename {
+  font-size: 22px;
+}
+
+.sheet-detail .rename-hint {
+  font-size: 11px;
+}
+
+.sheet-detail .sheet-body > .pass-meta {
+  font-size: 11px;
+}
+
+.sheet-detail .actions {
+  gap: 8px;
+}
+
+.sheet-detail .action {
+  padding: 9px 8px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 12px;
+}
+
+.sheet-detail .preview-stage {
+  min-height: 300px;
 }
 
 .sheet-body {

@@ -32,6 +32,10 @@ What this PWA *can* ship:
 - **Pin the compact tile:** while on `/widget`, Add to Home Screen. That is an iOS web clip / installed PWA shortcut, not WidgetKit. Android can also long-press the installed app icon and use the **Wallet widget** manifest shortcut.
 - Manifest `shortcuts` are included for browsers that support them (Chrome/Android). iOS Safari does not show those shortcuts.
 
+## Offline
+
+After the first visit, the service worker caches the app shell (HTML, JS, CSS, icons, fonts, and the widget page). The wallet then opens with no network. Documents already in IndexedDB still preview, download, add, rename, and delete offline. Fonts are bundled locally — the app does not call a font CDN. An **Offline** pill appears when `navigator.onLine` is false.
+
 ## Demo seed (local only)
 
 `?seed=1` wipes IndexedDB and loads sample cards **only while `npm run dev` is running**. Production builds ignore it, so a published URL cannot be used to erase someone’s wallet.

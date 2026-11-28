@@ -14,6 +14,7 @@ import {
   openBlobInTab,
   shareDocument,
 } from './files.ts'
+import OfflineBadge from './OfflineBadge.tsx'
 import { LABEL_MAX, LABEL_PRESETS, MAX_DOCUMENTS, type TravelDocument } from './types.ts'
 import { useObjectUrl } from './useObjectUrl.ts'
 
@@ -271,8 +272,11 @@ export default function App() {
             <small>Travel</small>
             <h1>Wallet</h1>
           </div>
-          <div className={`slots${full ? ' full' : ''}`} aria-live="polite">
-            {docs.length} / {MAX_DOCUMENTS}
+          <div className="topbar-end">
+            <OfflineBadge />
+            <div className={`slots${full ? ' full' : ''}`} aria-live="polite">
+              {docs.length} / {MAX_DOCUMENTS}
+            </div>
           </div>
         </header>
         <p className="hint">
@@ -544,7 +548,7 @@ function DetailSheet({
   }, [onClose])
 
   return (
-    <section className="sheet" role="dialog" aria-label={doc.label}>
+    <section className="sheet sheet-detail" role="dialog" aria-label={doc.label}>
       <div className="sheet-bar">
         <button type="button" className="icon-btn" onClick={onClose} aria-label="Back to wallet">
           ←

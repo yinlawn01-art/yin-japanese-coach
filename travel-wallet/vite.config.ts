@@ -1,6 +1,10 @@
+import { readdirSync, writeFileSync } from 'node:fs'
+import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type PreviewServer, type ViteDevServer } from 'vite'
+
+const distDir = fileURLToPath(new URL('./dist', import.meta.url))
 
 function rewriteWidget(req: { url?: string }) {
   const raw = req.url ?? ''
@@ -30,8 +34,97 @@ function widgetFallback() {
   }
 }
 
+function listPrecache(dir: string, base = dir): string[] {
+  const out: string[] = []
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name)
+    if (entry.isDirectory()) {
+      out.push(...listPrecache(full, base))
+      continue
+    }
+    if (entry.name === 'sw.js' || entry.name.endsWith('.map')) continue
+    out.push(`/${relative(base, full).split('\\').join('/')}`)
+  }
+  return out
+}
+
+function serviceWorkerSource(cacheName: string, precache: string[]): string {
+  return `const CACHE = ${JSON.stringify(cacheName)}
+const PRECACHE = ${JSON.stringify(precache, null, 2)}
+
+function shellFor(url) {
+  const path = new URL(url, self.location.origin).pathname.replace(/\\/+$/, '') || '/'
+  if (path === '/widget' || path.endsWith('/widget.html')) return '/widget.html'
+  return '/index.html'
+}
+
+self.addEventListener('install', (event) => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE)
+    await Promise.all(
+      PRECACHE.map(async (url) => {
+        try {
+          const res = await fetch(url, { cache: 'reload' })
+          if (res.ok) await cache.put(url, res)
+        } catch (_) {}
+      }),
+    )
+    await self.skipWaiting()
+  })())
+})
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys()
+    await Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)))
+    await self.clients.claim()
+  })())
+})
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request
+  if (req.method !== 'GET') return
+  const url = new URL(req.url)
+  if (url.origin !== self.location.origin) return
+
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE)
+    if (req.mode === 'navigate') {
+      const cachedShell = await cache.match(shellFor(url.href))
+      if (cachedShell) return cachedShell
+    }
+    const cached = (await cache.match(req)) || (await cache.match(url.pathname))
+    if (cached) return cached
+    try {
+      const res = await fetch(req)
+      if (res.ok) await cache.put(req, res.clone())
+      return res
+    } catch (err) {
+      if (req.mode === 'navigate') {
+        const fallback = await cache.match(shellFor(url.href))
+        if (fallback) return fallback
+      }
+      throw err
+    }
+  })())
+})
+`
+}
+
+function writeServiceWorker() {
+  return {
+    name: 'write-service-worker',
+    apply: 'build' as const,
+    closeBundle() {
+      const precache = listPrecache(distDir)
+      const cacheName = `travel-wallet-${precache.length}-${Date.now().toString(36)}`
+      writeFileSync(join(distDir, 'sw.js'), serviceWorkerSource(cacheName, precache))
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), widgetFallback()],
+  plugins: [react(), widgetFallback(), writeServiceWorker()],
   server: {
     host: '127.0.0.1',
     port: 5173,
