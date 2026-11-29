@@ -25,7 +25,7 @@ Open `http://127.0.0.1:5173`.
 
 ## iPhone
 
-Laid out for iPhone 15 Pro Max at a CSS viewport of **430×932**. Safe-area insets keep content below the Dynamic Island and above the home indicator. The billfold fills the phone with no page overflow. Add to Home Screen uses the leather-wallet PNG (`apple-touch-icon.png` 180, plus 192/512/1024) with a cache-busting `?v=glyph` so iOS does not keep a screenshot or a wallet-on-a-plate icon, and a 1290×2796 splash.
+Laid out for iPhone 15 Pro Max at a CSS viewport of **430×932**. Safe-area insets keep content below the Dynamic Island and above the home indicator. The billfold fills the phone with no page overflow. Add to Home Screen uses the leather-wallet PNG (`apple-touch-icon.png` and `apple-touch-icon-180x180.png` 180, plus 192/512/1024). Cache-bust with `?v=leather` so iOS drops a screenshot, a wallet-on-a-plate icon, or a generated letter tile. iOS also auto-requests `/apple-touch-icon-180x180.png` with no query string; that file is shipped so a missing conventional path does not fall back to a black “W”. After this ships, delete the old home-screen icon and Add to Home Screen again from the wallet page (not from a sign-in wall). Splash is 1290×2796.
 
 ## Home screen widget
 
@@ -40,7 +40,13 @@ What this PWA *can* ship:
 
 ## Offline
 
-After the first visit (or Add to Home Screen), the service worker precaches the app shell: HTML, JS, CSS, icons, fonts, manifests, splash, `widget.html`, and the pdf.js chunks. Precache failures abort install instead of leaving a half-empty cache. `/` and `/widget` are aliased to the cached HTML so those routes work offline. pdf.js is bundled and does not fetch WASM, CMaps, or system fonts. Documents already in IndexedDB still preview, add, rename, replace, and delete with no network. An **Offline** pill appears when `navigator.onLine` is false. Each folder uses its own IndexedDB store (`docs-tab-1` … `docs-tab-5`). A blocked or half-upgraded database (Safari / iOS PWA / private mode) no longer blanks the app: missing stores are created, the old `documents` store is copied into the first folder, and the wallet still opens if one folder fails. There is no backend and no secrets.
+After the first visit (or Add to Home Screen), the service worker precaches the app shell: HTML, JS, CSS, icons, fonts, manifests, splash, `widget.html`, and the pdf.js chunks. Precache failures abort install instead of leaving a half-empty cache. `/` and `/widget` are aliased to the cached HTML so those routes work offline. pdf.js is bundled and does not fetch WASM, CMaps, or system fonts. Documents already in IndexedDB still preview, add, rename, replace, and delete with no network. File bytes are stored as `Uint8Array` (not a `File`/`Blob` handle) so photos and PDFs still preview after Safari kills the PWA. An **Offline** pill appears when `navigator.onLine` is false. Each folder uses its own IndexedDB store (`docs-tab-1` … `docs-tab-5`). A blocked or half-upgraded database (Safari / iOS PWA / private mode) no longer blanks the app: missing stores are created, the old `documents` store is copied into the first folder, and the wallet still opens if one folder fails. There is no backend and no secrets.
+
+## Safari sign-in on the published URL
+
+Safari asking for a Grok/Cursor account is not an in-app login. The live app is published as **Private** in Cursor Publish Settings, so the host requires a signed-in Cursor/Grok account before the wallet HTML loads. Code cannot change that visibility, unpublish the app, or bypass the host gate. To let anyone open the wallet (and Add to Home Screen without a sign-in page), set the app to **Public** in Publish Settings. Travel Wallet itself has no account, identity check, or Grok gate.
+
+Adding to Home Screen from that sign-in page produces Safari’s default letter icon (black square, white **W**, label like “Wallet doc”) because the host page has no leather `apple-touch-icon`. Add from the wallet after it loads.
 
 ## Demo seed (local only)
 

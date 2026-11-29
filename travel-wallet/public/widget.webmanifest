@@ -1,7 +1,7 @@
 {
   "id": "/widget.html",
   "name": "Travel Wallet",
-  "short_name": "Wallet",
+  "short_name": "Travel Wallet",
   "description": "Compact Travel Wallet tile. Tap to open documents on this device.",
   "start_url": "/widget.html",
   "scope": "/",
@@ -13,40 +13,34 @@
   "categories": ["travel", "utilities"],
   "icons": [
     {
-      "src": "/apple-touch-icon.png?v=glyph",
+      "src": "/apple-touch-icon-180x180.png?v=leather",
       "sizes": "180x180",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icon-192.png?v=glyph",
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-192.png?v=leather",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icon-512.png?v=glyph",
+      "src": "/icon-512.png?v=leather",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icon-1024.png?v=glyph",
+      "src": "/icon-1024.png?v=leather",
       "sizes": "1024x1024",
       "type": "image/png",
       "purpose": "any"
-    },
-    {
-      "src": "/icon-192.png?v=glyph",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "maskable"
-    },
-    {
-      "src": "/icon-512.png?v=glyph",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
     }
   ]
 }

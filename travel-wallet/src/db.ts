@@ -1,5 +1,74 @@
+import { mimeForDocument, readArrayBuffer } from './files.ts'
 import type { TravelDocument } from './types.ts'
 import { TAB_IDS, TAB_NAME_MAX, type TabId, type WalletTab } from './types.ts'
+
+type StoredBytes = ArrayBuffer | Uint8Array | Blob
+
+type StoredDocument = Omit<TravelDocument, 'blob' | 'thumbnail'> & {
+  blob: StoredBytes
+  thumbnail: StoredBytes | null
+}
+
+function isByteSource(value: unknown): value is ArrayBuffer | Uint8Array {
+  return value instanceof ArrayBuffer || ArrayBuffer.isView(value)
+}
+
+function bytesToBlob(value: ArrayBuffer | ArrayBufferView, mime: string): Blob {
+  const view =
+    value instanceof ArrayBuffer
+      ? new Uint8Array(value)
+      : new Uint8Array(value.buffer, value.byteOffset, value.byteLength)
+  return new Blob([view.slice()], { type: mime })
+}
+
+async function materializeBlob(value: StoredBytes | null | undefined, mime: string): Promise<Blob> {
+  if (!value) return new Blob([], { type: mime })
+  if (isByteSource(value)) return bytesToBlob(value, mime)
+  if (value instanceof Blob) {
+    try {
+      const buf = await readArrayBuffer(value)
+      if (buf.byteLength > 0) return new Blob([buf], { type: mime })
+    } catch {
+      /* Safari can yield a Blob handle with no bytes after relaunch */
+    }
+    if (value.size > 0 && value.type === mime) return value
+    if (value.size > 0) return new Blob([value], { type: mime })
+    return new Blob([], { type: mime })
+  }
+  return new Blob([], { type: mime })
+}
+
+async function hydrateDoc(row: StoredDocument): Promise<TravelDocument> {
+  const mime = mimeForDocument(row.kind, row.fileName, row.mimeType)
+  const blob = await materializeBlob(row.blob, mime)
+  const thumbnail = row.thumbnail
+    ? await materializeBlob(row.thumbnail, 'image/jpeg')
+    : null
+  return {
+    ...row,
+    mimeType: mime,
+    blob,
+    thumbnail,
+    bytes: blob.size || row.bytes,
+  }
+}
+
+function storedAsBytes(value: StoredBytes | null | undefined): boolean {
+  return isByteSource(value) || value == null
+}
+
+async function toStored(doc: TravelDocument): Promise<StoredDocument> {
+  const mime = mimeForDocument(doc.kind, doc.fileName, doc.mimeType)
+  const blobBuf = await readArrayBuffer(doc.blob)
+  const thumbBuf = doc.thumbnail ? await readArrayBuffer(doc.thumbnail) : null
+  return {
+    ...doc,
+    mimeType: mime,
+    blob: new Uint8Array(blobBuf),
+    thumbnail: thumbBuf ? new Uint8Array(thumbBuf) : null,
+    bytes: blobBuf.byteLength,
+  }
+}
 
 const DB_NAME = 'travel-wallet'
 const DB_VERSION = 3
@@ -372,13 +441,23 @@ export async function listDocuments(tabId: TabId): Promise<TravelDocument[]> {
   if (memory) {
     return [...(memory.docs[tabId] ?? [])].sort((a, b) => a.addedAt - b.addedAt)
   }
-  const rows = await withStore(
+  const stored = await withStore(
     docsStore(tabId),
     'readonly',
-    (store) => getAll<TravelDocument>(store),
-    [] as TravelDocument[],
+    (store) => getAll<StoredDocument>(store),
+    [] as StoredDocument[],
   )
-  return [...rows].sort((a, b) => a.addedAt - b.addedAt)
+  const docs = await Promise.all(stored.map((row) => hydrateDoc(row)))
+  for (let i = 0; i < stored.length; i++) {
+    if (!storedAsBytes(stored[i].blob) && docs[i].blob.size > 0) {
+      try {
+        await putDocument(tabId, docs[i])
+      } catch {
+        /* keep the in-memory card even if the rewrite fails */
+      }
+    }
+  }
+  return docs.sort((a, b) => a.addedAt - b.addedAt)
 }
 
 export async function putDocument(tabId: TabId, doc: TravelDocument): Promise<void> {
@@ -390,11 +469,13 @@ export async function putDocument(tabId: TabId, doc: TravelDocument): Promise<vo
     memory.docs[tabId] = rows
     return
   }
+  const stored = await toStored(doc)
+  if (stored.bytes <= 0) throw new Error('Could not save that file on this device.')
   const ok = await withStore(
     docsStore(tabId),
     'readwrite',
     async (store) => {
-      await requestToPromise(store.put(doc))
+      await requestToPromise(store.put(stored))
       return true
     },
     false,
@@ -431,11 +512,11 @@ export async function touchDocument(tabId: TabId, id: string): Promise<TravelDoc
     docsStore(tabId),
     'readwrite',
     async (store) => {
-      const current = await requestToPromise(store.get(id) as IDBRequest<TravelDocument | undefined>)
+      const current = await requestToPromise(store.get(id) as IDBRequest<StoredDocument | undefined>)
       if (!current) return null
       const next = { ...current, lastUsedAt: Date.now() }
       await requestToPromise(store.put(next))
-      return next
+      return hydrateDoc(next)
     },
     null,
   )

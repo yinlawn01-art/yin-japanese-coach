@@ -52,6 +52,7 @@ export default function PdfScroll({
       const mime = mimeForDocument('pdf', 'document.pdf', mimeType || blob.type)
       const revived = await reviveBlob(blob, mime)
       const bytes = new Uint8Array(await readArrayBuffer(revived))
+      if (bytes.byteLength === 0) throw new Error('empty pdf')
       if (cancelled) return
       const { doc, destroy } = await openPdf(bytes)
       destroyTask = () => destroy()

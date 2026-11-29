@@ -55,17 +55,27 @@ export default function ImagePreview({
     void (async () => {
       const mime = mimeForDocument(doc.kind, doc.fileName, doc.mimeType)
       try {
-        const revived = await reviveBlob(doc.blob, mime)
-        const direct = keep(URL.createObjectURL(revived))
-        if (await probeImage(direct)) {
-          if (!cancelled) setSrc(direct)
-          return
+        const sources = [doc.blob]
+        try {
+          sources.unshift(await reviveBlob(doc.blob, mime))
+        } catch {
+          /* use the stored blob as-is */
         }
-        const viaBitmap = await bitmapUrl(revived, keep)
-        if (!cancelled) {
-          if (viaBitmap) setSrc(viaBitmap)
-          else onFail()
+        for (const candidate of sources) {
+          if (candidate.size <= 0) continue
+          const typed = candidate.type === mime ? candidate : new Blob([candidate], { type: mime })
+          const direct = keep(URL.createObjectURL(typed))
+          if (await probeImage(direct)) {
+            if (!cancelled) setSrc(direct)
+            return
+          }
+          const viaBitmap = await bitmapUrl(typed, keep)
+          if (viaBitmap) {
+            if (!cancelled) setSrc(viaBitmap)
+            return
+          }
         }
+        if (!cancelled) onFail()
       } catch {
         if (!cancelled) onFail()
       }

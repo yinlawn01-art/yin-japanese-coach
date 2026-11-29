@@ -19,6 +19,7 @@ import {
   ACCEPT_ATTR,
   cardTone,
   classifyFile,
+  copyAsTypedBlob,
   formatBytes,
   formatWhen,
   guessLabel,
@@ -190,8 +191,7 @@ export default function App() {
       return
     }
     const mimeType = mimeForDocument(draft.kind, draft.file.name, draft.file.type)
-    const blob =
-      draft.file.type === mimeType ? draft.file : new Blob([draft.file], { type: mimeType })
+    const blob = await copyAsTypedBlob(draft.file, mimeType)
     const thumbnail = await makeThumbnail(draft.file, draft.kind)
     const doc: TravelDocument = {
       id: newId(),
@@ -237,7 +237,7 @@ export default function App() {
       return
     }
     const mimeType = mimeForDocument(classified.kind, file.name, file.type)
-    const blob = file.type === mimeType ? file : new Blob([file], { type: mimeType })
+    const blob = await copyAsTypedBlob(file, mimeType)
     const thumbnail = await makeThumbnail(file, classified.kind)
     const next: TravelDocument = {
       ...doc,

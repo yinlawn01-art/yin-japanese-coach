@@ -201,11 +201,16 @@ export function readArrayBuffer(blob: Blob): Promise<ArrayBuffer> {
     .catch(() => viaReader())
 }
 
+/** Copy file bytes into a new Blob with an allowlisted MIME. Never persist a File handle. */
+export async function copyAsTypedBlob(source: Blob, mimeType?: string): Promise<Blob> {
+  const type = safeBlobMime(mimeType, source.type)
+  const buf = await readArrayBuffer(source)
+  return new Blob([buf], { type })
+}
+
 /** iOS Safari often returns IndexedDB blobs with an empty type that <img> and pdf.js reject. */
 export async function reviveBlob(blob: Blob, mimeType?: string): Promise<Blob> {
-  const type = safeBlobMime(mimeType, blob.type)
-  const buf = await readArrayBuffer(blob)
-  return new Blob([buf], { type })
+  return copyAsTypedBlob(blob, mimeType)
 }
 
 export async function makeThumbnail(file: File, kind: DocKind): Promise<Blob | null> {
