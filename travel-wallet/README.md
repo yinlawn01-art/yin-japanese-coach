@@ -25,7 +25,7 @@ Open `http://127.0.0.1:5173`.
 
 ## iPhone
 
-Laid out for iPhone 15 Pro Max at a CSS viewport of **430×932**. Safe-area insets keep content below the Dynamic Island and above the home indicator. The billfold fills the phone with no page overflow. Add to Home Screen uses a 180px (3x) apple-touch-icon and a 1290×2796 splash.
+Laid out for iPhone 15 Pro Max at a CSS viewport of **430×932**. Safe-area insets keep content below the Dynamic Island and above the home indicator. The billfold fills the phone with no page overflow. Add to Home Screen uses the leather-wallet PNG (`apple-touch-icon.png` 180, plus 192/512/1024) with a cache-busting `?v=wallet` so iOS does not keep a screenshot or generic icon, and a 1290×2796 splash.
 
 ## Home screen widget
 
@@ -40,7 +40,7 @@ What this PWA *can* ship:
 
 ## Offline
 
-After the first visit, the service worker caches the app shell (HTML, JS, CSS, icons, fonts, and the widget page). The wallet then opens with no network. Documents already in IndexedDB still preview, add, rename, replace, and delete offline. Fonts are bundled locally — the app does not call a font CDN. An **Offline** pill appears when `navigator.onLine` is false. Each folder uses its own IndexedDB store (`docs-tab-1` … `docs-tab-5`). A blocked or half-upgraded database (Safari / iOS PWA / private mode) no longer blanks the app: missing stores are created, the old `documents` store is copied into the first folder, and the wallet still opens if one folder fails.
+After the first visit (or Add to Home Screen), the service worker precaches the app shell: HTML, JS, CSS, icons, fonts, manifests, splash, `widget.html`, and the pdf.js chunks. Precache failures abort install instead of leaving a half-empty cache. `/` and `/widget` are aliased to the cached HTML so those routes work offline. pdf.js is bundled and does not fetch WASM, CMaps, or system fonts. Documents already in IndexedDB still preview, add, rename, replace, and delete with no network. An **Offline** pill appears when `navigator.onLine` is false. Each folder uses its own IndexedDB store (`docs-tab-1` … `docs-tab-5`). A blocked or half-upgraded database (Safari / iOS PWA / private mode) no longer blanks the app: missing stores are created, the old `documents` store is copied into the first folder, and the wallet still opens if one folder fails. There is no backend and no secrets.
 
 ## Demo seed (local only)
 

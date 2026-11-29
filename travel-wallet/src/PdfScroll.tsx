@@ -21,6 +21,8 @@ async function openPdf(data: Uint8Array) {
     enableXfa: false,
     pdfBug: false,
     useSystemFonts: false,
+    useWasm: false,
+    useWorkerFetch: false,
     isEvalSupported: false,
   } as Parameters<typeof pdfjs.getDocument>[0])
   return { doc: await loadingTask.promise, destroy: () => loadingTask.destroy() }

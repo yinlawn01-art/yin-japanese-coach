@@ -58,17 +58,31 @@ function shellFor(url) {
   return '/index.html'
 }
 
+async function fromCache(cache, request, path) {
+  return (
+    (await cache.match(request, { ignoreSearch: true })) ||
+    (await cache.match(path, { ignoreSearch: true }))
+  )
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE)
+    const unique = [...new Set(PRECACHE)]
     await Promise.all(
-      PRECACHE.map(async (url) => {
-        try {
-          const res = await fetch(url, { cache: 'reload' })
-          if (res.ok) await cache.put(url, res)
-        } catch (_) {}
+      unique.map(async (url) => {
+        const res = await fetch(url, { cache: 'reload' })
+        if (!res.ok) throw new Error('precache failed ' + url + ' ' + res.status)
+        await cache.put(url, res)
       }),
     )
+    const index = await cache.match('/index.html')
+    if (index) await cache.put('/', index.clone())
+    const widget = await cache.match('/widget.html')
+    if (widget) {
+      await cache.put('/widget', widget.clone())
+      await cache.put('/widget/', widget.clone())
+    }
     await self.skipWaiting()
   })())
 })
@@ -89,19 +103,23 @@ self.addEventListener('fetch', (event) => {
 
   event.respondWith((async () => {
     const cache = await caches.open(CACHE)
-    if (req.mode === 'navigate') {
-      const cachedShell = await cache.match(shellFor(url.href))
+    const navigating = req.mode === 'navigate' || req.destination === 'document'
+    if (navigating) {
+      const cachedShell = await fromCache(cache, req, shellFor(url.href))
       if (cachedShell) return cachedShell
     }
-    const cached = (await cache.match(req)) || (await cache.match(url.pathname))
+    const cached = await fromCache(cache, req, url.pathname)
     if (cached) return cached
     try {
       const res = await fetch(req)
-      if (res.ok) await cache.put(req, res.clone())
+      if (res.ok) {
+        await cache.put(url.pathname, res.clone())
+        await cache.put(req, res.clone())
+      }
       return res
     } catch (err) {
-      if (req.mode === 'navigate') {
-        const fallback = await cache.match(shellFor(url.href))
+      if (navigating) {
+        const fallback = await fromCache(cache, req, shellFor(url.href))
         if (fallback) return fallback
       }
       throw err
