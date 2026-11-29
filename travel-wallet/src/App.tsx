@@ -41,6 +41,7 @@ import {
   type TravelDocument,
   type WalletTab,
 } from './types.ts'
+import { FOLIO_PATH } from './folioShape.ts'
 import { useObjectUrl } from './useObjectUrl.ts'
 
 type Toast = { id: number; text: string }
@@ -369,6 +370,17 @@ export default function App() {
         onDragLeave={onDragLeave}
         onDrop={onDrop}
       >
+        <svg className="folio-defs" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <clipPath id="folio-clip" clipPathUnits="objectBoundingBox">
+              <path d={FOLIO_PATH} />
+            </clipPath>
+          </defs>
+        </svg>
+        <div className="folio-clip">
+        <svg className="folio-fill" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
+          <path d={FOLIO_PATH} />
+        </svg>
         <div className="billfold">
         <div className="billfold-grain" />
 
@@ -516,6 +528,11 @@ export default function App() {
             />
           ))}
         </nav>
+        </div>
+
+        <svg className="folio-outline" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
+          <path d={FOLIO_PATH} />
+        </svg>
 
         {manageDoc && !confirmId && (
           <div className="modal-back" onClick={() => setManageId(null)}>
