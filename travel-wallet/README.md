@@ -25,7 +25,7 @@ Open `http://127.0.0.1:5173`.
 
 ## iPhone
 
-Laid out for iPhone 15 Pro Max at a CSS viewport of **430×932**. Safe-area insets keep content below the Dynamic Island and above the home indicator. The billfold fills the phone with no page overflow. Add to Home Screen uses the leather-wallet PNG (`apple-touch-icon.png` 180, plus 192/512/1024) with a cache-busting `?v=wallet` so iOS does not keep a screenshot or generic icon, and a 1290×2796 splash.
+Laid out for iPhone 15 Pro Max at a CSS viewport of **430×932**. Safe-area insets keep content below the Dynamic Island and above the home indicator. The billfold fills the phone with no page overflow. Add to Home Screen uses the leather-wallet PNG (`apple-touch-icon.png` 180, plus 192/512/1024) with a cache-busting `?v=glyph` so iOS does not keep a screenshot or a wallet-on-a-plate icon, and a 1290×2796 splash.
 
 ## Home screen widget
 
