@@ -42,12 +42,6 @@ What this PWA *can* ship:
 
 After the first visit (or Add to Home Screen), the service worker precaches the app shell: HTML, JS, CSS, icons, fonts, manifests, splash, `widget.html`, and the pdf.js chunks. Precache failures abort install instead of leaving a half-empty cache. `/` and `/widget` are aliased to the cached HTML so those routes work offline. pdf.js is bundled and does not fetch WASM, CMaps, or system fonts. Documents already in IndexedDB still preview, add, rename, replace, and delete with no network. File bytes are stored as `Uint8Array` (not a `File`/`Blob` handle) so photos and PDFs still preview after Safari kills the PWA. An **Offline** pill appears when `navigator.onLine` is false. Each folder uses its own IndexedDB store (`docs-tab-1` … `docs-tab-5`). A blocked or half-upgraded database (Safari / iOS PWA / private mode) no longer blanks the app: missing stores are created, the old `documents` store is copied into the first folder, and the wallet still opens if one folder fails. There is no backend and no secrets.
 
-## Safari sign-in on the published URL
-
-Safari asking for a Grok/Cursor account is not an in-app login. The live app is published as **Private** in Cursor Publish Settings, so the host requires a signed-in Cursor/Grok account before the wallet HTML loads. Code cannot change that visibility, unpublish the app, or bypass the host gate. To let anyone open the wallet (and Add to Home Screen without a sign-in page), set the app to **Public** in Publish Settings. Travel Wallet itself has no account, identity check, or Grok gate.
-
-Adding to Home Screen from that sign-in page produces Safari’s default letter icon (black square, white **W**, label like “Wallet doc”) because the host page has no leather `apple-touch-icon`. Add from the wallet after it loads.
-
 ## Demo seed (local only)
 
 A new install opens with **empty slots** (0 / 5 per folder). Production never auto-fills demo cards and does not wipe cards already stored on the device.

@@ -31,6 +31,7 @@ import ImagePreview from './ImagePreview.tsx'
 import OfflineBadge from './OfflineBadge.tsx'
 import PdfScroll from './PdfScroll.tsx'
 import {
+  APP_VERSION,
   COLOR_PALETTE,
   LABEL_MAX,
   LABEL_PRESETS,
@@ -59,6 +60,7 @@ export default function App() {
   const [manageId, setManageId] = useState<string | null>(null)
   const [confirmId, setConfirmId] = useState<string | null>(null)
   const [colorTarget, setColorTarget] = useState<ColorTarget | null>(null)
+  const [extraOpen, setExtraOpen] = useState(false)
   const [now, setNow] = useState(() => Date.now())
   const fileRef = useRef<HTMLInputElement>(null)
   const replaceRef = useRef<HTMLInputElement>(null)
@@ -69,6 +71,8 @@ export default function App() {
   const remaining = Math.max(0, MAX_DOCUMENTS - docs.length)
   const full = docs.length >= MAX_DOCUMENTS
   const extras = Math.max(0, docs.length - MAX_DOCUMENTS)
+  const slotDocs = docs.slice(0, MAX_DOCUMENTS)
+  const extraDocs = docs.slice(MAX_DOCUMENTS)
 
   const showToast = useCallback((text: string) => {
     const id = Date.now()
@@ -278,6 +282,7 @@ export default function App() {
     setManageId(null)
     setConfirmId(null)
     setColorTarget(null)
+    setExtraOpen(false)
     writeActiveTabId(id)
     setTabId(id)
   }
@@ -367,29 +372,38 @@ export default function App() {
 
         <header className="topbar">
           <div className="brand">
-            <small>Travel</small>
+            <small>Travel · {APP_VERSION}</small>
             <h1>Wallet</h1>
           </div>
           <div className="topbar-end">
             <OfflineBadge />
             <div className={`slots${full ? ' full' : ''}`} aria-live="polite">
-              {docs.length} / {MAX_DOCUMENTS}
+              {Math.min(docs.length, MAX_DOCUMENTS)} / {MAX_DOCUMENTS}
             </div>
+            {extras > 0 ? (
+              <button
+                type="button"
+                className="slots-more"
+                onClick={() => setExtraOpen(true)}
+              >
+                +{extras} more
+              </button>
+            ) : null}
           </div>
         </header>
         <p className="hint">
           {extras > 0
-            ? `This folder already has ${docs.length} cards. None were removed. Open any card below, or remove extras to get back to ${MAX_DOCUMENTS} slots.`
+            ? `${extras} extra card${extras === 1 ? '' : 's'} kept. Tap +more to open them.`
             : full
               ? 'Five documents packed. Remove one to add another.'
               : docs.length === 0
-                ? 'Keep passports, IDs, and bookings here — on this phone, no account.'
-                : `${remaining} empty slot${remaining === 1 ? '' : 's'} left. Tap a name to rename, the pencil to replace or remove, or the card to view it. Tap a folder tab to switch; tap it again to rename.`}
+                ? 'Passports, IDs, and bookings — on this phone.'
+                : 'Tap a name to rename, the pencil to replace or remove.'}
         </p>
 
-        <div className={`stack-wrap${extras > 0 ? ' has-extras' : ''}`}>
+        <div className="stack-wrap">
           <div className="stack">
-            {docs.map((doc, index) => (
+            {slotDocs.map((doc, index) => (
               <PassCard
                 key={doc.id}
                 doc={doc}
@@ -537,6 +551,57 @@ export default function App() {
                 }}
               >
                 Card color
+              </button>
+            </div>
+          </div>
+        )}
+
+        {extraOpen && extraDocs.length > 0 && (
+          <div className="modal-back" onClick={() => setExtraOpen(false)}>
+            <div
+              className="modal extra-list"
+              role="dialog"
+              aria-labelledby="extra-title"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h3 id="extra-title">Extra cards</h3>
+              <p>These were kept when this folder moved to 5 slots. They stay until you remove them.</p>
+              <ul className="extra-rows">
+                {extraDocs.map((doc) => (
+                  <li key={doc.id}>
+                    <button
+                      type="button"
+                      className="extra-open"
+                      onClick={() => {
+                        setExtraOpen(false)
+                        setSelectedId(doc.id)
+                        void markUsed(doc.id)
+                      }}
+                    >
+                      {doc.label}
+                    </button>
+                    <button
+                      type="button"
+                      className="pass-pencil"
+                      aria-label={`Replace or remove ${doc.label}`}
+                      onClick={() => {
+                        setExtraOpen(false)
+                        setConfirmId(null)
+                        setManageId(doc.id)
+                      }}
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <path
+                          fill="currentColor"
+                          d="M3.2 17.2 14.8 5.6l3.6 3.6L6.8 20.8H3.2v-3.6Zm16.3-9.1-3.6-3.6 1.5-1.5a1.6 1.6 0 0 1 2.3 0l1.3 1.3a1.6 1.6 0 0 1 0 2.3l-1.5 1.5Z"
+                        />
+                      </svg>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <button type="button" className="ghost" onClick={() => setExtraOpen(false)}>
+                Close
               </button>
             </div>
           </div>

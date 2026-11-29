@@ -2,6 +2,7 @@
   "id": "/widget.html",
   "name": "Travel Wallet",
   "short_name": "Travel Wallet",
+  "version": "1.0",
   "description": "Compact Travel Wallet tile. Tap to open documents on this device.",
   "start_url": "/widget.html",
   "scope": "/",

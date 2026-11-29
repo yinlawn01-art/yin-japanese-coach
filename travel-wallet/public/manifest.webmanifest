@@ -2,6 +2,7 @@
   "id": "/",
   "name": "Travel Wallet",
   "short_name": "Travel Wallet",
+  "version": "1.0",
   "description": "A phone-wallet for travel documents. Keep passports, IDs, and bookings on this device.",
   "start_url": "/",
   "scope": "/",

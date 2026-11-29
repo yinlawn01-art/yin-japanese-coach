@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { isIndexedDbAvailable, listDocuments, readActiveTabId } from './db.ts'
 import OfflineBadge from './OfflineBadge.tsx'
 import { cardTone } from './files.ts'
-import { MAX_DOCUMENTS, type TravelDocument } from './types.ts'
+import { APP_VERSION, MAX_DOCUMENTS, type TravelDocument } from './types.ts'
 
 const PREVIEW_COUNT = 4
 
@@ -63,7 +63,7 @@ export default function Widget() {
       <button type="button" className="ios-widget" onClick={openWallet} aria-label="Open Travel Wallet">
         <header className="ios-widget-head">
           <div>
-            <small>Travel</small>
+            <small>Travel · {APP_VERSION}</small>
             <strong>Wallet</strong>
           </div>
           <span className="ios-widget-slots">
