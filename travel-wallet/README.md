@@ -44,7 +44,7 @@ After the first visit (or Add to Home Screen), the service worker precaches the 
 
 ## Demo seed (local only)
 
-Production and published builds always open with **empty slots** (0 / 10 per folder). They never auto-fill demo cards. The first launch of this version also clears cards left in IndexedDB from earlier demos; folder names and colors stay. After that, only the user adds or removes cards.
+A new install opens with **empty slots** (0 / 10 per folder). Production never auto-fills demo cards and does not wipe cards already stored on the device.
 
 `?seed=1` wipes IndexedDB and loads sample cards **only while `npm run dev` is running**. Production builds drop that module and ignore the query, so a published URL cannot fill someone’s wallet.
 

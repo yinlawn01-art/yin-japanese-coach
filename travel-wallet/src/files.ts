@@ -1,8 +1,64 @@
 import { LABEL_MAX, LABEL_PRESETS, MAX_FILE_BYTES, type DocKind, type LabelPreset } from './types.ts'
 
-const IMAGE_EXT = new Set(['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif'])
-const WORD_EXT = new Set(['doc', 'docx'])
-const EXCEL_EXT = new Set(['xls', 'xlsx'])
+const MIME_BY_EXT: Record<string, string> = {
+  pdf: 'application/pdf',
+  doc: 'application/msword',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  xls: 'application/vnd.ms-excel',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+  heic: 'image/heic',
+  heif: 'image/heif',
+}
+
+const KIND_BY_EXT: Record<string, DocKind> = {
+  pdf: 'pdf',
+  doc: 'word',
+  docx: 'word',
+  xls: 'excel',
+  xlsx: 'excel',
+  jpg: 'image',
+  jpeg: 'image',
+  png: 'image',
+  webp: 'image',
+  heic: 'image',
+  heif: 'image',
+}
+
+const MIMES_BY_KIND: Record<DocKind, ReadonlySet<string>> = {
+  pdf: new Set(['application/pdf']),
+  word: new Set([
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  ]),
+  excel: new Set([
+    'application/vnd.ms-excel',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  ]),
+  image: new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/heic', 'image/heif']),
+}
+
+const DEFAULT_MIME: Record<DocKind, string> = {
+  pdf: 'application/pdf',
+  word: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  excel: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  image: 'image/jpeg',
+}
+
+const ALLOWED_MIMES = new Set(Object.values(MIME_BY_EXT))
+
+function normalizeMime(raw?: string): string {
+  const value = (raw || '').split(';')[0].trim().toLowerCase()
+  if (value === 'image/jpg') return 'image/jpeg'
+  return value
+}
+
+function isAllowedMime(value: string): boolean {
+  return ALLOWED_MIMES.has(value) || value === 'image/jpg'
+}
 
 export const ACCEPT_ATTR = [
   '.pdf',
@@ -36,23 +92,18 @@ export function classifyFile(file: File): { ok: true; kind: DocKind } | { ok: fa
   }
 
   const ext = extensionOf(file.name)
-  const mime = (file.type || '').toLowerCase()
-
-  if (ext === 'pdf' || mime === 'application/pdf') return { ok: true, kind: 'pdf' }
-  if (WORD_EXT.has(ext) || mime.includes('wordprocessingml') || mime === 'application/msword') {
-    return { ok: true, kind: 'word' }
-  }
-  if (
-    EXCEL_EXT.has(ext) ||
-    mime.includes('spreadsheetml') ||
-    mime === 'application/vnd.ms-excel'
-  ) {
-    return { ok: true, kind: 'excel' }
-  }
-  if (IMAGE_EXT.has(ext) || mime.startsWith('image/')) {
-    if (IMAGE_EXT.has(ext) || /image\/(jpeg|jpg|png|webp|heic|heif)/.test(mime)) {
-      return { ok: true, kind: 'image' }
+  if (ext) {
+    const kind = KIND_BY_EXT[ext]
+    if (kind) return { ok: true, kind }
+    return {
+      ok: false,
+      reason: 'Use a PDF, Word, Excel, or photo file (JPG, PNG, WebP, HEIC).',
     }
+  }
+
+  const mime = normalizeMime(file.type)
+  for (const kind of Object.keys(MIMES_BY_KIND) as DocKind[]) {
+    if (MIMES_BY_KIND[kind].has(mime)) return { ok: true, kind }
   }
 
   return {
@@ -119,24 +170,19 @@ export function canPreviewInApp(kind: DocKind): boolean {
 }
 
 export function mimeForDocument(kind: DocKind, fileName: string, mimeType?: string): string {
-  const given = (mimeType || '').trim()
-  if (given && given !== 'application/octet-stream') return given
-  const name = fileName.toLowerCase()
-  if (kind === 'pdf' || name.endsWith('.pdf')) return 'application/pdf'
-  if (name.endsWith('.doc')) return 'application/msword'
-  if (kind === 'word' || name.endsWith('.docx')) {
-    return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-  }
-  if (name.endsWith('.xls')) return 'application/vnd.ms-excel'
-  if (kind === 'excel' || name.endsWith('.xlsx')) {
-    return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-  }
-  if (name.endsWith('.png')) return 'image/png'
-  if (name.endsWith('.webp')) return 'image/webp'
-  if (name.endsWith('.gif')) return 'image/gif'
-  if (name.endsWith('.heic') || name.endsWith('.heif')) return 'image/heic'
-  if (kind === 'image') return 'image/jpeg'
-  return given || 'application/octet-stream'
+  const fromExt = MIME_BY_EXT[extensionOf(fileName)]
+  if (fromExt) return fromExt
+  const given = normalizeMime(mimeType)
+  if (given && MIMES_BY_KIND[kind].has(given)) return given
+  return DEFAULT_MIME[kind]
+}
+
+function safeBlobMime(mimeType?: string, blobType?: string): string {
+  const preferred = normalizeMime(mimeType)
+  if (preferred && isAllowedMime(preferred)) return preferred === 'image/jpg' ? 'image/jpeg' : preferred
+  const fallback = normalizeMime(blobType)
+  if (fallback && isAllowedMime(fallback)) return fallback === 'image/jpg' ? 'image/jpeg' : fallback
+  return 'application/octet-stream'
 }
 
 export function readArrayBuffer(blob: Blob): Promise<ArrayBuffer> {
@@ -157,7 +203,7 @@ export function readArrayBuffer(blob: Blob): Promise<ArrayBuffer> {
 
 /** iOS Safari often returns IndexedDB blobs with an empty type that <img> and pdf.js reject. */
 export async function reviveBlob(blob: Blob, mimeType?: string): Promise<Blob> {
-  const type = (blob.type || mimeType || '').trim() || 'application/octet-stream'
+  const type = safeBlobMime(mimeType, blob.type)
   const buf = await readArrayBuffer(blob)
   return new Blob([buf], { type })
 }
@@ -209,7 +255,7 @@ export function cardTone(label: string): string {
 }
 
 export async function shareDocument(fileName: string, mimeType: string, blob: Blob, title: string) {
-  const file = new File([blob], fileName, { type: mimeType || 'application/octet-stream' })
+  const file = new File([blob], fileName, { type: safeBlobMime(mimeType, blob.type) })
   const withFiles = { files: [file], title, text: title }
   if (typeof navigator.share !== 'function') {
     throw new Error('Share is not available in this browser.')
@@ -222,7 +268,7 @@ export async function shareDocument(fileName: string, mimeType: string, blob: Bl
 }
 
 export function downloadBlob(fileName: string, blob: Blob, mimeType?: string) {
-  const typed = blob.type ? blob : new Blob([blob], { type: mimeType || 'application/octet-stream' })
+  const typed = new Blob([blob], { type: safeBlobMime(mimeType, blob.type) })
   const url = URL.createObjectURL(typed)
   const a = document.createElement('a')
   a.href = url
@@ -236,7 +282,7 @@ export function downloadBlob(fileName: string, blob: Blob, mimeType?: string) {
 }
 
 export function openBlobInTab(blob: Blob, mimeType?: string) {
-  const typed = blob.type ? blob : new Blob([blob], { type: mimeType || 'application/octet-stream' })
+  const typed = new Blob([blob], { type: safeBlobMime(mimeType, blob.type) })
   const url = URL.createObjectURL(typed)
   const a = document.createElement('a')
   a.href = url

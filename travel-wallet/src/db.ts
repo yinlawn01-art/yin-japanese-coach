@@ -7,7 +7,6 @@ const TABS_STORE = 'tabs'
 const LEGACY_STORE = 'documents'
 const ACTIVE_KEY = 'travel-wallet-active-tab'
 const MIGRATED_FLAG = '_migrated-legacy'
-const EMPTY_SLOTS_FLAG = '_empty-slots-once'
 
 export const DEFAULT_TABS: WalletTab[] = [
   { id: 'tab-1', name: 'Wallet', color: '#3d261c' },
@@ -208,10 +207,10 @@ async function migrateLegacyAfterOpen(db: IDBDatabase): Promise<void> {
   try {
     const tx = db.transaction(names, 'readwrite')
     if (db.objectStoreNames.contains(TABS_STORE)) {
-      const tabs = tx.objectStore(TABS_STORE)
-      const flag = await requestToPromise(tabs.get(MIGRATED_FLAG) as IDBRequest<WalletTab | undefined>)
-      const emptied = await requestToPromise(tabs.get(EMPTY_SLOTS_FLAG) as IDBRequest<WalletTab | undefined>)
-      if (flag || emptied) {
+      const flag = await requestToPromise(
+        tx.objectStore(TABS_STORE).get(MIGRATED_FLAG) as IDBRequest<WalletTab | undefined>,
+      )
+      if (flag) {
         return
       }
     }
@@ -240,27 +239,6 @@ async function migrateLegacyAfterOpen(db: IDBDatabase): Promise<void> {
   }
 }
 
-async function clearSlotsOnce(db: IDBDatabase): Promise<void> {
-  if (!db.objectStoreNames.contains(TABS_STORE)) return
-  const docStores = TAB_IDS.map((id) => docsStore(id)).filter((name) => db.objectStoreNames.contains(name))
-  const names = [TABS_STORE, ...docStores]
-  try {
-    const tx = db.transaction(names, 'readwrite')
-    const flag = await requestToPromise(
-      tx.objectStore(TABS_STORE).get(EMPTY_SLOTS_FLAG) as IDBRequest<WalletTab | undefined>,
-    )
-    if (flag) return
-    for (const name of docStores) {
-      await requestToPromise(tx.objectStore(name).clear())
-    }
-    const tabs = tx.objectStore(TABS_STORE)
-    await requestToPromise(tabs.put({ id: EMPTY_SLOTS_FLAG, name: '1' } as unknown as WalletTab))
-    await requestToPromise(tabs.put({ id: MIGRATED_FLAG, name: '1' } as unknown as WalletTab))
-  } catch {
-    /* keep the wallet usable if the one-time clear fails */
-  }
-}
-
 async function openAndRepair(): Promise<IDBDatabase> {
   let db = await openAt(DB_VERSION)
   if (missingStores(db).length > 0) {
@@ -269,7 +247,6 @@ async function openAndRepair(): Promise<IDBDatabase> {
     db = await openAt(nextVersion)
   }
   await migrateLegacyAfterOpen(db)
-  await clearSlotsOnce(db)
   return db
 }
 
