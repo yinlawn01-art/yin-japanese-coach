@@ -352,6 +352,7 @@ export default function App() {
   }
 
   const draft = queue[0] ?? null
+  const activeTab = tabs.find((tab) => tab.id === tabId) ?? DEFAULT_TABS[0]
 
   return (
     <div className="stage">
@@ -362,6 +363,7 @@ export default function App() {
 
       <div
         className={`folio${dropping ? ' dropping' : ''}${selected || draft ? ' has-sheet' : ''}`}
+        style={{ ['--page-color' as string]: activeTab.color }}
         onDragEnter={onDragEnter}
         onDragOver={onDragOver}
         onDragLeave={onDragLeave}
