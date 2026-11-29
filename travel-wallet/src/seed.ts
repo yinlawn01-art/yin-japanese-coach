@@ -7,9 +7,6 @@ export const SEED_LABELS = [
   'ID(Singapore)',
   'Travel doc1',
   'Travel doc2',
-  'Travel doc3',
-  'Travel doc4',
-  'Travel doc5',
   'Passport',
 ] as const
 

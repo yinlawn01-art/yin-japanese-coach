@@ -66,8 +66,9 @@ export default function App() {
   const dragDepth = useRef(0)
 
   const selected = docs.find((d) => d.id === selectedId) ?? null
-  const remaining = MAX_DOCUMENTS - docs.length
-  const full = remaining <= 0
+  const remaining = Math.max(0, MAX_DOCUMENTS - docs.length)
+  const full = docs.length >= MAX_DOCUMENTS
+  const extras = Math.max(0, docs.length - MAX_DOCUMENTS)
 
   const showToast = useCallback((text: string) => {
     const id = Date.now()
@@ -149,7 +150,7 @@ export default function App() {
       const files = Array.from(list)
       if (files.length === 0) return
       if (full) {
-        showToast('Wallet is full. Remove a document to add another. Maximum 10.')
+        showToast('Wallet is full. Remove a document to add another. Maximum 5.')
         return
       }
 
@@ -169,7 +170,7 @@ export default function App() {
       }
 
       if (blocked) {
-        showToast('Wallet is full. Remove a document to add another. Maximum 10.')
+        showToast('Wallet is full. Remove a document to add another. Maximum 5.')
       }
       if (drafts.length) setQueue((q) => [...q, ...drafts])
     },
@@ -178,7 +179,7 @@ export default function App() {
 
   const onPick = () => {
     if (full) {
-      showToast('Wallet is full. Remove a document to add another. Maximum 10.')
+      showToast('Wallet is full. Remove a document to add another. Maximum 5.')
       return
     }
     fileRef.current?.click()
@@ -186,7 +187,7 @@ export default function App() {
 
   const saveDraft = async (draft: AddDraft) => {
     if (docs.length >= MAX_DOCUMENTS) {
-      showToast('Wallet is full. Remove a document to add another. Maximum 10.')
+      showToast('Wallet is full. Remove a document to add another. Maximum 5.')
       setQueue([])
       return
     }
@@ -377,14 +378,16 @@ export default function App() {
           </div>
         </header>
         <p className="hint">
-          {full
-            ? 'Ten documents packed. Remove one to add another.'
-            : docs.length === 0
-              ? 'Keep passports, IDs, and bookings here — on this phone, no account.'
-              : `${remaining} empty slot${remaining === 1 ? '' : 's'} left. Tap a name to rename, the pencil to replace or remove, or the card to view it. Tap a folder tab to switch; tap it again to rename.`}
+          {extras > 0
+            ? `This folder already has ${docs.length} cards. None were removed. Open any card below, or remove extras to get back to ${MAX_DOCUMENTS} slots.`
+            : full
+              ? 'Five documents packed. Remove one to add another.'
+              : docs.length === 0
+                ? 'Keep passports, IDs, and bookings here — on this phone, no account.'
+                : `${remaining} empty slot${remaining === 1 ? '' : 's'} left. Tap a name to rename, the pencil to replace or remove, or the card to view it. Tap a folder tab to switch; tap it again to rename.`}
         </p>
 
-        <div className="stack-wrap">
+        <div className={`stack-wrap${extras > 0 ? ' has-extras' : ''}`}>
           <div className="stack">
             {docs.map((doc, index) => (
               <PassCard

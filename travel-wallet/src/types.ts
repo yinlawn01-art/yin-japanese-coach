@@ -1,4 +1,4 @@
-export const MAX_DOCUMENTS = 10
+export const MAX_DOCUMENTS = 5
 export const MAX_FILE_BYTES = 40 * 1024 * 1024
 export const TAB_COUNT = 5
 export const TAB_IDS = ['tab-1', 'tab-2', 'tab-3', 'tab-4', 'tab-5'] as const

@@ -1,6 +1,6 @@
 # Travel Wallet
 
-A phone-wallet for travel documents. Five folder tabs on the right, each with up to 10 PDFs, Word/Excel files, and photos. No account. Files stay in the browser (IndexedDB, one store per tab) and survive refresh.
+A phone-wallet for travel documents. Five folder tabs on the right, each with up to 5 PDFs, Word/Excel files, and photos. No account. Files stay in the browser (IndexedDB, one store per tab) and survive refresh.
 
 This is a **progressive web app**, not a native App Store app.
 
@@ -20,8 +20,8 @@ Open `http://127.0.0.1:5173`.
 - Name the card (Passport, ID(Taiwan), ID(Singapore), Travel doc1–5, Booking, …) and rename it later if you need to
 - Tap a card’s **name** to rename it. Tap the **pencil** to replace the file or remove the card. Tap the rest of a filled card to open the document full screen. Photos preview in place. Multi-page PDFs render with pdf.js and scroll. Word and Excel files that can’t display in Safari get Open and Download instead of a dead end. Tap the screen again (or outside the fallback card) to return to the wallet.
 - Five folders on the right edge. Tap a tab to open it; tap the open tab’s name to rename it. Tap the color dot on a tab to change that folder’s color. Pencil → **Card color** to recolor a slot. Colors are stored in IndexedDB.
-- Each folder has its own 10 slots.
-- Ten cards maximum per folder — empty slots stay visible until they are filled
+- Each folder has its own 5 slots.
+- Five cards maximum per folder for new files — empty slots stay visible until they are filled. Cards already stored above that (from the old 10-slot layout) are kept and stay tappable; they are not deleted.
 
 ## iPhone
 
@@ -50,7 +50,7 @@ Adding to Home Screen from that sign-in page produces Safari’s default letter 
 
 ## Demo seed (local only)
 
-A new install opens with **empty slots** (0 / 10 per folder). Production never auto-fills demo cards and does not wipe cards already stored on the device.
+A new install opens with **empty slots** (0 / 5 per folder). Production never auto-fills demo cards and does not wipe cards already stored on the device.
 
 `?seed=1` wipes IndexedDB and loads sample cards **only while `npm run dev` is running**. Production builds drop that module and ignore the query, so a published URL cannot fill someone’s wallet.
 
