@@ -89,7 +89,7 @@ export default function App() {
         setTabs(folderTabs)
         const active = readActiveTabId()
         setTabId(active)
-        if (import.meta.env.DEV) {
+        if (import.meta.env.DEV && !import.meta.env.PROD) {
           const { resetAndSeedDemo, shouldSeedFromUrl } = await import('./seed.ts')
           if (shouldSeedFromUrl()) {
             const seeded = await resetAndSeedDemo()

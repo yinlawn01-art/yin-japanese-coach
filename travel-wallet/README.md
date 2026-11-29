@@ -44,7 +44,9 @@ After the first visit (or Add to Home Screen), the service worker precaches the 
 
 ## Demo seed (local only)
 
-`?seed=1` wipes IndexedDB and loads sample cards **only while `npm run dev` is running**. Production builds ignore it, so a published URL cannot be used to erase someone’s wallet.
+Production and published builds always open with **empty slots** (0 / 10 per folder). They never auto-fill demo cards.
+
+`?seed=1` wipes IndexedDB and loads sample cards **only while `npm run dev` is running**. Production builds drop that module and ignore the query, so a published URL cannot fill or erase someone’s wallet.
 
 ## Build
 
