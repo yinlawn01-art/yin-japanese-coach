@@ -804,7 +804,12 @@ function PassCard({
             onManage()
           }}
         >
-          ✎
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path
+              fill="currentColor"
+              d="M3.2 17.2 14.8 5.6l3.6 3.6L6.8 20.8H3.2v-3.6Zm16.3-9.1-3.6-3.6 1.5-1.5a1.6 1.6 0 0 1 2.3 0l1.3 1.3a1.6 1.6 0 0 1 0 2.3l-1.5 1.5Z"
+            />
+          </svg>
         </button>
       </div>
       <div className="pass-meta">

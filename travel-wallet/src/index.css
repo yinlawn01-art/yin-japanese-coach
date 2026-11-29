@@ -416,7 +416,7 @@ button {
   width: 100%;
   border-radius: 18px;
   height: auto;
-  min-height: 88px;
+  min-height: 104px;
   overflow: hidden;
   transform-origin: top center;
   transition:
@@ -469,11 +469,11 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
   flex: 1;
-  min-height: 52px;
+  min-height: 72px;
   height: auto;
-  padding: 10px 12px 0 16px;
+  padding: 8px 10px 0 16px;
 }
 
 .pass-label {
@@ -499,7 +499,7 @@ button {
 .pass-label-wrap {
   min-width: 0;
   flex: 0 1 auto;
-  max-width: calc(100% - 56px);
+  max-width: calc(100% - 84px);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -507,7 +507,7 @@ button {
 
 .pass-label-wrap.editing {
   flex: 1;
-  max-width: calc(100% - 56px);
+  max-width: calc(100% - 84px);
 }
 
 .pass-rename {
@@ -525,20 +525,32 @@ button {
 }
 
 .pass-pencil {
+  position: relative;
   flex: none;
-  width: 40px;
-  height: 40px;
+  width: 64px;
+  height: 64px;
   margin-top: 0;
   margin-left: auto;
   border-radius: 50%;
-  border: 1px solid rgba(243, 221, 176, 0.4);
-  background: rgba(0, 0, 0, 0.28);
+  border: 2px solid rgba(243, 221, 176, 0.55);
+  background: rgba(0, 0, 0, 0.38);
   color: var(--gold-2);
   cursor: pointer;
   display: grid;
   place-items: center;
-  font-size: 20px;
-  line-height: 1;
+  line-height: 0;
+}
+
+.pass-pencil::before {
+  content: '';
+  position: absolute;
+  inset: -10px;
+}
+
+.pass-pencil svg {
+  width: 34px;
+  height: 34px;
+  display: block;
 }
 
 .rename-hint {
