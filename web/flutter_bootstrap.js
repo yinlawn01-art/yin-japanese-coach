@@ -35,6 +35,12 @@
     });
   });
 
+  var hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (!hadController) return;
+    hadController = false;
+    window.location.reload();
+  });
   navigator.serviceWorker.register('app-offline.js').catch(function () {});
 
   Promise.race([
