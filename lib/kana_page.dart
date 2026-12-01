@@ -153,6 +153,63 @@ double kanaLabelSize(BuildContext context) {
   return (Theme.of(context).textTheme.labelLarge?.fontSize ?? 14) * 2;
 }
 
+/// Playback face for 播放收藏五十音. The answer keeps the example and the
+/// Chinese translation on one card.
+Widget kanaPlaybackText(KanaCard card, {required bool kanaOnly}) {
+  if (kanaOnly) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          card.kana,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            fontSize: 48,
+            fontWeight: FontWeight.bold,
+            color: lookInk,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          card.romaji,
+          textAlign: TextAlign.center,
+          style: lookRomajiStyle,
+        ),
+      ],
+    );
+  }
+  return Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text(
+        card.example,
+        textAlign: TextAlign.center,
+        style: const TextStyle(
+          fontSize: 48,
+          fontWeight: FontWeight.bold,
+          color: lookInk,
+        ),
+      ),
+      const SizedBox(height: 4),
+      Text(
+        card.exampleRomaji,
+        textAlign: TextAlign.center,
+        style: lookRomajiStyle,
+      ),
+      const SizedBox(height: 12),
+      Text(
+        card.exampleChinese,
+        textAlign: TextAlign.center,
+        style: const TextStyle(
+          fontSize: 40,
+          fontWeight: FontWeight.bold,
+          color: lookMeaning,
+        ),
+      ),
+    ],
+  );
+}
+
 Widget kanaActionButton(String label, VoidCallback onPressed, double fontSize) {
   return SizedBox.fromSize(
     size: kanaButtonSize,
@@ -1036,17 +1093,14 @@ class _FavoriteKanaPageState extends State<FavoriteKanaPage> {
       if (!_isPlaying(token)) break;
 
       setState(() {
-        playPhase = _PlayPhase.example;
+        playPhase = _PlayPhase.answer;
       });
       await speaker.speakRomaji(current.exampleRomaji, token);
       if (!_isPlaying(token)) break;
-      await speaker.pause(const Duration(seconds: 2), token);
+      await speaker.pause(const Duration(milliseconds: 800), token);
       if (!_isPlaying(token)) break;
 
       final chineseShownAt = DateTime.now();
-      setState(() {
-        playPhase = _PlayPhase.chinese;
-      });
       await speaker.speakChinese(current.exampleChinese, token);
       if (!_isPlaying(token)) break;
       final visibleFor = DateTime.now().difference(chineseShownAt);
@@ -1102,41 +1156,22 @@ class _FavoriteKanaPageState extends State<FavoriteKanaPage> {
 
   Widget _playingView() {
     final current = playingCard;
-    final japanese = playPhase != _PlayPhase.chinese;
-    final text = current == null
-        ? ''
-        : switch (playPhase) {
-            _PlayPhase.kana => current.kana,
-            _PlayPhase.example => current.example,
-            _PlayPhase.chinese => current.exampleChinese,
-          };
+    final showingKana = playPhase == _PlayPhase.kana;
 
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            text,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: japanese ? 48 : 40,
-              fontWeight: FontWeight.bold,
-              color: japanese ? lookInk : lookMeaning,
-            ),
-          ),
-          if (current != null && playPhase != _PlayPhase.chinese) ...[
-            const SizedBox(height: 4),
-            Text(
-              playPhase == _PlayPhase.kana
-                  ? current.romaji
-                  : current.exampleRomaji,
-              textAlign: TextAlign.center,
-              style: lookRomajiStyle,
-            ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (current == null)
+              const SizedBox.shrink()
+            else
+              kanaPlaybackText(current, kanaOnly: showingKana),
+            const SizedBox(height: 24),
+            kanaActionButton('Stop', _stopPlaying, kanaLabelSize(context)),
           ],
-          const SizedBox(height: 24),
-          kanaActionButton('Stop', _stopPlaying, kanaLabelSize(context)),
-        ],
+        ),
       ),
     );
   }
@@ -1302,4 +1337,4 @@ class _FavoriteKanaPageState extends State<FavoriteKanaPage> {
   }
 }
 
-enum _PlayPhase { kana, example, chinese }
+enum _PlayPhase { kana, answer }

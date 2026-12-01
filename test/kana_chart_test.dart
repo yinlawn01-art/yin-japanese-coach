@@ -298,4 +298,28 @@ void main() {
 
     await tester.pump(const Duration(seconds: 2));
   });
+
+  testWidgets('播放收藏五十音 keeps the example and Chinese on one card', (
+    tester,
+  ) async {
+    final ame = hiraganaCards.first;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: kanaPlaybackText(ame, kanaOnly: true)),
+      ),
+    );
+    expect(find.text(ame.kana), findsOneWidget);
+    expect(find.text(ame.example), findsNothing);
+    expect(find.text(ame.exampleChinese), findsNothing);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: kanaPlaybackText(ame, kanaOnly: false)),
+      ),
+    );
+    expect(find.text(ame.example), findsOneWidget);
+    expect(find.text(ame.exampleRomaji), findsOneWidget);
+    expect(find.text(ame.exampleChinese), findsOneWidget);
+    expect(find.text(ame.kana), findsNothing);
+  });
 }
