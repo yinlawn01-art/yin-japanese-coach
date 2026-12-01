@@ -161,3 +161,17 @@ final zhJaStudy = WordStudy(
   nextKey: 'zhJaStudyNext',
   snapshotKey: 'zhJaStudySnapshot',
 );
+
+/// 平假名 study queue. Separate from the vocabulary lists.
+final hiraganaStudy = WordStudy(
+  indexesKey: 'hiraganaStudyIndexes',
+  nextKey: 'hiraganaStudyNext',
+  snapshotKey: 'hiraganaStudySnapshot',
+);
+
+/// 片假名 study queue.
+final katakanaStudy = WordStudy(
+  indexesKey: 'katakanaStudyIndexes',
+  nextKey: 'katakanaStudyNext',
+  snapshotKey: 'katakanaStudySnapshot',
+);
