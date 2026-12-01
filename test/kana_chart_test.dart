@@ -9,6 +9,7 @@ import 'package:yin_japanese_coach/kana_page.dart';
 import 'package:yin_japanese_coach/main.dart';
 import 'package:yin_japanese_coach/romaji_speech.dart';
 import 'package:yin_japanese_coach/vocabulary_data.dart';
+import 'package:yin_japanese_coach/word_study.dart';
 
 String _spoken(String romaji) {
   return pronunciationForRomaji(romaji).replaceAll(' ', '');
@@ -132,17 +133,34 @@ void main() {
     expect(find.text('平假名'), findsOneWidget);
     expect(find.text('片假名'), findsOneWidget);
 
+    hiraganaStudy.reset();
+    katakanaStudy.reset();
+
     await tester.tap(find.text('平假名'));
+    await tester.pumpAndSettle();
+    expect(find.text('重新整理'), findsOneWidget);
+    expect(find.text('加10 個假名(1)'), findsOneWidget);
+    expect(find.text('跳過10'), findsOneWidget);
+    expect(find.text('日→中假名(0)'), findsOneWidget);
+    expect(find.text('中→日'), findsNothing);
+
+    await tester.tap(find.text('加10 個假名(1)'));
+    await tester.pumpAndSettle();
+    expect(find.text('日→中假名(10)'), findsOneWidget);
+    expect(find.text('加10 個假名(11)'), findsOneWidget);
+
+    await tester.tap(find.text('日→中假名(10)'));
     await tester.pumpAndSettle();
     expect(find.text('あ'), findsOneWidget);
     expect(find.text('a'), findsNothing);
-    expect(find.text('繼續'), findsOneWidget);
+    expect(find.text('答案'), findsOneWidget);
+    expect(find.text('(1 of 10)'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.star_border));
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.star), findsOneWidget);
 
-    await tester.tap(find.text('繼續'));
+    await tester.tap(find.text('答案'));
     await tester.pump();
     expect(find.text('a'), findsOneWidget);
     expect(tester.widget<Text>(find.text('a')).style?.fontSize, 48);
@@ -150,22 +168,34 @@ void main() {
     expect(find.text('あめ'), findsOneWidget);
     expect(find.text('ame'), findsOneWidget);
     expect(find.text('雨'), findsOneWidget);
+    expect(find.text('O'), findsOneWidget);
+    expect(find.text('X'), findsOneWidget);
     await tester.pump(const Duration(seconds: 2));
 
     await tester.pageBack();
     await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     await tester.tap(find.text('片假名'));
+    await tester.pumpAndSettle();
+    expect(find.text('加10 個假名(1)'), findsOneWidget);
+    expect(find.text('跳過10'), findsOneWidget);
+    await tester.tap(find.text('加10 個假名(1)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('日→中假名(10)'));
     await tester.pumpAndSettle();
     expect(find.text('ア'), findsOneWidget);
     expect(find.text('a'), findsNothing);
-    expect(find.text('繼續'), findsOneWidget);
-    await tester.tap(find.text('繼續'));
+    expect(find.text('答案'), findsOneWidget);
+    await tester.tap(find.text('答案'));
     await tester.pump();
     expect(find.text('アイス'), findsOneWidget);
     expect(find.text('aisu'), findsOneWidget);
     expect(find.text('冰淇淋'), findsOneWidget);
     await tester.pump(const Duration(seconds: 2));
 
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     await tester.pageBack();
     await tester.pumpAndSettle();
     await tester.pageBack();
@@ -190,6 +220,46 @@ void main() {
     for (final card in allKanaCards) {
       card.isFavorite = false;
     }
+  });
+
+  testWidgets('平假名 controls fit a phone width', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    hiraganaStudy.reset();
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: KanaQueuePage(
+          title: '平假名',
+          cards: hiraganaCards,
+          study: hiraganaStudy,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    final skip = tester.getRect(find.text('跳過10'));
+    expect(skip.left, greaterThanOrEqualTo(0));
+    expect(skip.right, lessThanOrEqualTo(390));
+    expect(tester.getRect(find.text('重新整理')).right, lessThanOrEqualTo(390));
+  });
+
+  test('平假名 跳過10 moves the next kana by ten and wraps', () async {
+    SharedPreferences.setMockInitialValues({});
+    hiraganaStudy.reset();
+    await hiraganaStudy.load();
+    hiraganaStudy.addBatch(hiraganaCards.length);
+    expect(hiraganaStudy.nextIndex, 10);
+    hiraganaStudy.skipAhead(hiraganaCards.length, count: 10);
+    expect(hiraganaStudy.nextIndex, 20);
+    hiraganaStudy.nextIndex = 65;
+    hiraganaStudy.skipAhead(hiraganaCards.length, count: 10);
+    expect(hiraganaStudy.nextIndex, 0);
+    hiraganaStudy.restartFromBeginning();
+    expect(hiraganaStudy.indexes, isEmpty);
+    expect(hiraganaStudy.nextIndex, 0);
   });
 
   testWidgets('收藏五十音 answer star is above the kana and removes it', (

@@ -1,7 +1,7 @@
 'use strict';
 
 // Saves the whole app on this site, then serves that copy with no network.
-var CACHE = 'yin-japanese-coach-offline-v35';
+var CACHE = 'yin-japanese-coach-offline-v36';
 
 var REQUIRED = [
   'index.html',
