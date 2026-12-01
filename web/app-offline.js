@@ -1,7 +1,7 @@
 'use strict';
 
 // Saves the whole app on this site, then serves that copy with no network.
-var CACHE = 'yin-japanese-coach-offline-v36';
+var CACHE = 'yin-japanese-coach-offline-v38';
 
 var REQUIRED = [
   'index.html',
@@ -72,7 +72,7 @@ function precache(paths, required) {
     return Promise.all(
       paths.map(function (path) {
         var url = abs(path);
-        return fetch(url)
+        return fetch(url, { cache: 'no-cache' })
           .then(function (response) {
             if (response && response.ok) return store(cache, url, response);
             if (required) throw new Error(path);
@@ -118,6 +118,52 @@ self.addEventListener('activate', function (event) {
   );
 });
 
+function isShell(request) {
+  if (request.mode === 'navigate') return true;
+  var name = new URL(request.url).pathname.split('/').pop();
+  return (
+    name === 'index.html' ||
+    name === 'main.dart.js' ||
+    name === 'flutter.js' ||
+    name === 'flutter_bootstrap.js' ||
+    name === 'version.json'
+  );
+}
+
+function fromCache(cache, request) {
+  return cache.match(request, { ignoreSearch: true }).then(function (cached) {
+    if (cached) return cached;
+    if (request.mode === 'navigate') {
+      return cache.match(abs('index.html')).then(function (fallback) {
+        return fallback || Response.error();
+      });
+    }
+    return Response.error();
+  });
+}
+
+function networkFirst(request) {
+  var cacheReady = caches.open(CACHE);
+  return fetch(request, { cache: 'no-cache' })
+    .then(function (response) {
+      if (response && response.ok && response.type !== 'opaque') {
+        return cacheReady.then(function (cache) {
+          return store(cache, request.url, response).then(function () {
+            return response;
+          });
+        });
+      }
+      return cacheReady.then(function (cache) {
+        return fromCache(cache, request);
+      });
+    })
+    .catch(function () {
+      return cacheReady.then(function (cache) {
+        return fromCache(cache, request);
+      });
+    });
+}
+
 function sameOrigin(request) {
   try {
     return new URL(request.url).origin === self.location.origin;
@@ -139,7 +185,7 @@ self.addEventListener('message', function (event) {
     caches.open(CACHE).then(function (cache) {
       return Promise.all(
         data.urls.map(function (url) {
-          return fetch(url)
+          return fetch(url, { cache: 'no-cache' })
             .then(function (response) {
               if (response && response.ok) return store(cache, url, response);
             })
@@ -154,10 +200,15 @@ self.addEventListener('fetch', function (event) {
   var request = event.request;
   if (request.method !== 'GET' || !sameOrigin(request)) return;
 
+  if (isShell(request)) {
+    event.respondWith(networkFirst(request));
+    return;
+  }
+
   var indexUrl = abs('index.html');
   var cacheReady = caches.open(CACHE);
   var update = cacheReady.then(function (cache) {
-    return fetch(request)
+    return fetch(request, { cache: 'no-cache' })
       .then(function (response) {
         if (response && response.ok && response.type !== 'opaque') {
           return store(cache, request.url, response).then(function () {
