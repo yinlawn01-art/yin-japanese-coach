@@ -405,21 +405,8 @@ class _KanaStudyPageState extends State<KanaStudyPage> {
           textAlign: TextAlign.center,
           style: lookPrompt,
         ),
-        const SizedBox(height: 4),
-        kanaSpeakable(
-          text: current.romaji,
-          onTap: _speakKana,
-          style: lookRomajiStyle,
-        ),
         kanaStar(favorite: current.isFavorite, onPressed: _toggleFavorite),
-        SizedBox(
-          height: _answerSlotHeight -
-              romanSpellingHeight(
-                current.romaji,
-                MediaQuery.sizeOf(context).width - 48,
-                MediaQuery.textScalerOf(context),
-              ),
-        ),
+        const SizedBox(height: _answerSlotHeight),
       ],
     );
   }
@@ -804,28 +791,12 @@ class _FavoriteKanaPageState extends State<FavoriteKanaPage> {
           textAlign: TextAlign.center,
           style: lookPrompt,
         ),
-        const SizedBox(height: 4),
-        kanaSpeakable(
-          text: current.romaji,
-          onTap: () {
-            final token = speaker.begin();
-            speaker.speakRomaji(current.romaji, token);
-          },
-          style: lookRomajiStyle,
-        ),
         kanaStar(
           favorite: true,
           onPressed: _removeFavorite,
           tooltip: 'Remove from favorites',
         ),
-        SizedBox(
-          height: _answerSlotHeight -
-              romanSpellingHeight(
-                current.romaji,
-                MediaQuery.sizeOf(context).width - 48,
-                MediaQuery.textScalerOf(context),
-              ),
-        ),
+        const SizedBox(height: _answerSlotHeight),
       ],
     );
   }
