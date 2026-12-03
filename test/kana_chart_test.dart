@@ -189,9 +189,9 @@ void main() {
     expect(find.text('答案'), findsOneWidget);
     await tester.tap(find.text('答案'));
     await tester.pump();
-    expect(find.text('アイス'), findsOneWidget);
-    expect(find.text('aisu'), findsOneWidget);
-    expect(find.text('冰淇淋'), findsOneWidget);
+    expect(find.text('アジア'), findsOneWidget);
+    expect(find.text('ajia'), findsOneWidget);
+    expect(find.text('亞洲'), findsOneWidget);
     await tester.pump(const Duration(seconds: 2));
 
     await tester.pageBack();
