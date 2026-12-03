@@ -41,7 +41,7 @@
 {"japanese":"二つを袋に入れて渡します。","hiragana":"ふたつをふくろにいれてわたします。","romaji":"Futatsu o fukuro ni irete watashimasu.","chinese":"把兩個放進袋子裡交給(你)。","english":"I'll put two in a bag and hand them over.","pattern":"～ます（禮貌動詞句型）","rank":1},
 {"japanese":"りんごを三つ買いました。","hiragana":"りんごをみっつかいました。","romaji":"Ringo o mittsu kaimashita.","chinese":"我買了三顆蘋果。","english":"I bought three apples.","pattern":"～ました（過去式）","rank":3},
 {"japanese":"四つを皿に並べます。","hiragana":"よっつをさらにならべます。","romaji":"Yottsu o sara ni narabemasu.","chinese":"把四個排在盤子上。","english":"I arrange four on a plate.","pattern":"～ます（禮貌動詞句型）","rank":1},
-{"japanese":"五つで足ります。","hiragana":"いつつでたります。","romaji":"Itsutsu de tarimasu.","chinese":"五個就夠了。","english":"Five is enough.","pattern":"～ます（禮貌動詞句型）","rank":1},
+{"japanese":"点はゼロから始まります。","hiragana":"てんはゼロからはじまります。","romaji":"Ten wa zero kara hajimarimasu.","chinese":"分數從零開始。","english":"The score starts from zero.","pattern":"～ます（禮貌動詞句型）","rank":1},
 {"japanese":"人がきちんと並びます。","hiragana":"ひとがきちんとならびます。","romaji":"Hito ga kichinto narabimasu.","chinese":"人們整齊地排隊。","english":"People line up neatly.","pattern":"～ます（禮貌動詞句型）","rank":1},
 {"japanese":"乱暴な男が逃げました。","hiragana":"らんぼうなおとこがにげました。","romaji":"Ranbou na otoko ga nigemashita.","chinese":"粗暴的男人逃走了。","english":"A violent man ran away.","pattern":"～ました（過去式）","rank":3},
 {"japanese":"あの女の人は先生です。","hiragana":"あのおんなのひとはせんせいです。","romaji":"Ano onna no hito wa sensei desu.","chinese":"那位女士是老師。","english":"That woman is a teacher.","pattern":"～です／～だ（表示「是」）","rank":2},

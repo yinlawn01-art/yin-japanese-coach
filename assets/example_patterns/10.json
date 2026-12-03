@@ -45,7 +45,7 @@
 {"japanese":"誕生日に、祖母にプレゼントを買いました。","hiragana":"たんじょうびに、そぼにプレゼントをかいました。","romaji":"Tanjoubi ni, sobo ni purezento o kaimashita.","chinese":"生日時,我買了禮物送給奶奶。","english":"For her birthday, I bought a present for my grandmother.","pattern":"～ました（過去式）","rank":3},
 {"japanese":"来年の冬は、両親と一緒に温泉へ行きたいです。","hiragana":"らいねんのふゆは、りょうしんといっしょにおんせんへいきたいです。","romaji":"Rainen no fuyu wa, ryoushin to isshoni onsen e ikitai desu.","chinese":"明年冬天我想和父母一起去泡溫泉。","english":"Next winter I want to go to a hot spring with my parents.","pattern":"～たいです（想要做某事）","rank":7},
 {"japanese":"春に、桜を見たいです。","hiragana":"はるに、さくらをみたいです。","romaji":"Haru ni, sakura o mitai desu.","chinese":"春天我想看櫻花。","english":"I want to see the cherry blossoms in spring.","pattern":"～たいです（想要做某事）","rank":7},
-{"japanese":"おお、虹だね。","hiragana":"おお、にじだね。","romaji":"Oo, niji da ne.","chinese":"哇,是彩虹呢。","english":"Oh, a rainbow!","pattern":"～です／～だ（表示「是」）","rank":23},
+{"japanese":"このウールは暖かいです。","hiragana":"このウールはあたたかいです。","romaji":"Kono uuru wa atatakai desu.","chinese":"這羊毛很暖和。","english":"This wool is warm.","pattern":"～です／～だ（表示「是」）","rank":23},
 {"japanese":"彼女には、優しい彼氏が居ます。","hiragana":"かのじょには、やさしいかれしがいます。","romaji":"Kanojo ni wa, yasashii kareshi ga imasu.","chinese":"她有一位溫柔的男朋友。","english":"She has a kind boyfriend.","pattern":"～ます（禮貌動詞句型）","rank":1},
 {"japanese":"山の景色が美しいので、写真を見せます。","hiragana":"やまのけしきがうつくしいので、しゃしんをみせます。","romaji":"Yama no keshiki ga utsukushii node, shashin o misemasu.","chinese":"山上的風景很美,所以我給你看照片。","english":"The mountain scenery is beautiful, so I'll show you the photos.","pattern":"～ます（禮貌動詞句型）","rank":1},
 {"japanese":"それはいい習慣だね。","hiragana":"それはいいしゅうかんだね。","romaji":"Sore wa ii shuukan da ne.","chinese":"那是個好習慣呢。","english":"That's a good habit.","pattern":"～です／～だ（表示「是」）","rank":23},
