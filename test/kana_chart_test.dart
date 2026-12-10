@@ -222,6 +222,45 @@ void main() {
     }
   });
 
+  testWidgets('O removes the current kana from the 平假名 and 片假名 lists', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    hiraganaStudy.reset();
+    katakanaStudy.reset();
+
+    Future<void> check(String script, String firstKana) async {
+      await tester.tap(find.text(script));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('加10 個假名(1)'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('日→中假名(10)'));
+      await tester.pumpAndSettle();
+      expect(find.text(firstKana), findsOneWidget);
+      expect(find.text('(1 of 10)'), findsOneWidget);
+
+      await tester.tap(find.text('答案'));
+      await tester.pump();
+      await tester.tap(find.widgetWithText(ElevatedButton, 'O'));
+      await tester.pumpAndSettle();
+      expect(find.text('(1 of 9)'), findsOneWidget);
+      expect(find.text(firstKana), findsNothing);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('日→中假名(9)'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+    }
+
+    await tester.pumpWidget(const MaterialApp(home: HomePage()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('五十音'));
+    await tester.pumpAndSettle();
+    await check('平假名', 'あ');
+    await check('片假名', 'ア');
+  });
+
   testWidgets('平假名 controls fit a phone width', (tester) async {
     SharedPreferences.setMockInitialValues({});
     hiraganaStudy.reset();
