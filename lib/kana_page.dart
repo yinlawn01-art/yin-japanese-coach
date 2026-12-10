@@ -564,7 +564,7 @@ class _KanaStudyPageState extends State<KanaStudyPage> {
     setState(() {
       showAnswer = true;
     });
-    await speaker.speakRomaji(current.romaji, token);
+    await speaker.reveal(current, token);
   }
 
   Future<void> _markKnown() async {
