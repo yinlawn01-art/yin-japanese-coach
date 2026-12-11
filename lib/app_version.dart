@@ -1,2 +1,2 @@
 /// Version shown on the homepage.
-const String appVersion = '1.9';
+const String appVersion = '2.0';
