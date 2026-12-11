@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:yin_japanese_coach/app_look.dart';
 import 'package:yin_japanese_coach/favorite_flashcard_page.dart';
 import 'package:yin_japanese_coach/learning_page.dart';
 import 'package:yin_japanese_coach/main.dart';
@@ -935,6 +936,59 @@ void main() {
     expect(zhJaStudy.nextIndex, 50);
     expect(zhJaStudy.indexes, isEmpty);
     expect(wordStudy.nextIndex, 60);
+  });
+
+  testWidgets('學習 answer shows the number without scrolling', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.padding = const FakeViewPadding(top: 47, bottom: 34);
+    tester.view.viewPadding = const FakeViewPadding(top: 47, bottom: 34);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetPadding);
+    addTearDown(tester.view.resetViewPadding);
+
+    words
+      ..clear()
+      ..add(
+        Vocabulary(
+          kanji: '質問する',
+          hiragana: 'しつもんする',
+          romaji: 'shitsumonsuru',
+          meaning: '提問',
+          english: 'to ask a question',
+          number: 965,
+          wordType: 'サ変動詞',
+        ),
+      );
+    wordStudy.indexes = [0];
+    wordStudy.beginSession();
+
+    await tester.pumpWidget(
+      MaterialApp(theme: appTheme(), home: const StudySessionPage()),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('答案'));
+    await tester.pumpAndSettle();
+
+    final button = tester.getRect(find.widgetWithText(ElevatedButton, '例句'));
+    final number = tester.getRect(find.text('編號 965'));
+    final viewport = tester.getRect(find.byType(Scrollable));
+    final scrollable = tester.state<ScrollableState>(find.byType(Scrollable));
+    expect(
+      scrollable.position.maxScrollExtent,
+      0,
+      reason:
+          'viewport ${scrollable.position.viewportDimension} '
+          'button ${button.top}-${button.bottom} '
+          'number ${number.top}-${number.bottom} '
+          'view ${viewport.top}-${viewport.bottom} '
+          'size ${tester.view.physicalSize / tester.view.devicePixelRatio}',
+    );
+    expect(button.top, greaterThanOrEqualTo(0));
+    expect(number.top, greaterThanOrEqualTo(viewport.top));
+    expect(number.bottom, lessThanOrEqualTo(viewport.bottom + 0.5));
+    expect(button.bottom, lessThan(number.top));
   });
 
   testWidgets('學習 example shows the sentence pattern and rank', (tester) async {

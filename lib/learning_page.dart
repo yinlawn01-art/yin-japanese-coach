@@ -873,8 +873,9 @@ class _StudySessionPageState extends State<StudySessionPage> {
           final exampleTop =
               (screenHeight * 0.30 - (screenHeight - constraints.maxHeight))
                   .clamp(0.0, constraints.maxHeight);
-          // 例句 sits three Chinese-sized lines higher, and the answer follows it.
-          final exampleButtonTop = (exampleTop - 28 * 1.1 * 3).clamp(
+          // 例句 sits four Chinese-sized lines higher, and the answer follows it.
+          // The extra pixels keep the longest romaji on the card.
+          final exampleButtonTop = (exampleTop - 28 * 1.1 * 4 - 8).clamp(
             0.0,
             constraints.maxHeight,
           );
