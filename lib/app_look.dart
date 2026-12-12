@@ -125,7 +125,7 @@ ThemeData appTheme() {
     ),
     scaffoldBackgroundColor: lookPaper,
     fontFamily: 'AppText',
-    fontFamilyFallback: const ['AppJapanese', 'AppEmoji'],
+    fontFamilyFallback: const ['AppHan', 'AppJapanese', 'AppEmoji'],
   );
   return base.copyWith(
     splashFactory: InkRipple.splashFactory,
@@ -180,7 +180,7 @@ ThemeData appTheme() {
     ),
     textTheme: base.textTheme.apply(
       fontFamily: 'AppText',
-      fontFamilyFallback: const ['AppJapanese', 'AppEmoji'],
+      fontFamilyFallback: const ['AppHan', 'AppJapanese', 'AppEmoji'],
       bodyColor: lookInk,
       displayColor: lookInk,
     ),

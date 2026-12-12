@@ -60,6 +60,9 @@ flutter:
     - family: LXGW WenKai
       fonts:
         - asset: fonts/LXGWWenKai-Regular.ttf
+    - family: AppHan
+      fonts:
+        - asset: fonts/AppHan-Regular.otf
     - family: AppText
       fonts:
         - asset: fonts/AppText-Regular.ttf

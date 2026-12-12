@@ -11,13 +11,16 @@ const Color kanaReferenceSaved = Color(0xFFE6B000);
 
 const List<String> kanaReferenceHeaders = [
   '假名',
-  '羅馬拼音',
+  '羅馬拚音',
   '單字',
   '中文單字翻譯',
   '英文單字翻譯',
 ];
 
-const List<int> _columnFlex = [3, 4, 4, 5, 6];
+/// Kana glyphs are twice the previous 20px size.
+const double kanaReferenceKanaSize = 40;
+
+const List<int> _columnFlex = [4, 4, 4, 5, 5];
 
 /// The vocabulary word shown on a kana row, when the example is in the list.
 Vocabulary? wordForKanaExample(KanaCard card) {
@@ -239,7 +242,7 @@ class _KanaReferencePageState extends State<KanaReferencePage> {
                       Key('zh-${card.kana}'),
                       Key('en-${card.kana}'),
                     ],
-                    sizes: const [20, 14, 14, 14, 14],
+                    sizes: const [kanaReferenceKanaSize, 14, 14, 14, 14],
                   );
                 },
               ),

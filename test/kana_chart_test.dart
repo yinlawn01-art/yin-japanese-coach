@@ -417,7 +417,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.text('假名'), findsOneWidget);
-    expect(find.text('羅馬拼音'), findsOneWidget);
+    expect(find.text('羅馬拚音'), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('kana-あ'))).style?.fontSize,
+      40,
+    );
+    expect(
+      tester.widget<Text>(find.text('中文單字翻譯')).style?.fontFamilyFallback,
+      contains('AppHan'),
+    );
     expect(find.text('單字'), findsOneWidget);
     expect(find.text('中文單字翻譯'), findsOneWidget);
     expect(find.text('英文單字翻譯'), findsOneWidget);
