@@ -424,7 +424,7 @@ void main() {
     );
     expect(
       tester.widget<Text>(find.byKey(const Key('romaji-あ'))).style?.fontSize,
-      16.8,
+      21.84,
     );
     expect(
       tester.widget<Text>(find.byKey(const Key('word-あ'))).style?.fontSize,

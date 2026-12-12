@@ -20,8 +20,11 @@ const List<String> kanaReferenceHeaders = [
 /// Kana glyphs are twice the previous 20px size.
 const double kanaReferenceKanaSize = 40;
 
-/// Roman spelling, the word, and both translations are 20% larger than 14px.
+/// The word and both translations are 20% larger than 14px.
 const double kanaReferenceDetailSize = 16.8;
+
+/// Roman spelling is 30% larger than the 16.8px detail size.
+const double kanaReferenceRomajiSize = 21.84;
 
 const List<int> _columnFlex = [4, 4, 4, 5, 5];
 
@@ -247,7 +250,7 @@ class _KanaReferencePageState extends State<KanaReferencePage> {
                     ],
                     sizes: const [
                       kanaReferenceKanaSize,
-                      kanaReferenceDetailSize,
+                      kanaReferenceRomajiSize,
                       kanaReferenceDetailSize,
                       kanaReferenceDetailSize,
                       kanaReferenceDetailSize,
