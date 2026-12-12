@@ -423,6 +423,26 @@ void main() {
       40,
     );
     expect(
+      tester.widget<Text>(find.byKey(const Key('romaji-あ'))).style?.fontSize,
+      42,
+    );
+    expect(
+      tester.widget<Text>(find.byKey(const Key('word-あ'))).style?.fontSize,
+      42,
+    );
+    expect(
+      tester.widget<Text>(find.byKey(const Key('zh-あ'))).style?.fontSize,
+      42,
+    );
+    expect(
+      tester.widget<Text>(find.byKey(const Key('en-あ'))).style?.fontSize,
+      42,
+    );
+    expect(
+      tester.widget<Text>(find.byKey(const Key('en-あ'))).style?.color,
+      Colors.red,
+    );
+    expect(
       tester.widget<Text>(find.text('中文單字翻譯')).style?.fontFamilyFallback,
       contains('AppHan'),
     );
