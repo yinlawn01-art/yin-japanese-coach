@@ -130,13 +130,31 @@ void main() {
 
     await tester.tap(find.text('五十音'));
     await tester.pumpAndSettle();
-    expect(find.text('平假名'), findsOneWidget);
-    expect(find.text('片假名'), findsOneWidget);
+    expect(find.text('學習平假名'), findsOneWidget);
+    expect(find.text('學習片假名'), findsOneWidget);
+    final menu = find.byType(KanaMenuPage);
+    final hiraganaButton = tester.getRect(
+      find.widgetWithText(ElevatedButton, '學習平假名'),
+    );
+    final katakanaButton = tester.getRect(
+      find.widgetWithText(ElevatedButton, '學習片假名'),
+    );
+    final appBar = tester.getRect(
+      find.descendant(of: menu, matching: find.byType(AppBar)),
+    );
+    final page = tester.getSize(menu);
+    final bodyTop = appBar.bottom;
+    final bodyHeight = page.height - bodyTop;
+    final pairMiddle = (hiraganaButton.top + katakanaButton.bottom) / 2;
+    expect(pairMiddle, closeTo(bodyTop + bodyHeight * 0.25, 1));
+    expect(hiraganaButton.center.dx, closeTo(page.width / 2, 1));
+    expect(katakanaButton.center.dx, closeTo(page.width / 2, 1));
+    expect(katakanaButton.top, greaterThan(hiraganaButton.bottom));
 
     hiraganaStudy.reset();
     katakanaStudy.reset();
 
-    await tester.tap(find.text('平假名'));
+    await tester.tap(find.text('學習平假名'));
     await tester.pumpAndSettle();
     expect(find.text('重新整理'), findsOneWidget);
     expect(find.text('加10 個假名(1)'), findsOneWidget);
@@ -176,7 +194,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.pageBack();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('片假名'));
+    await tester.tap(find.text('學習片假名'));
     await tester.pumpAndSettle();
     expect(find.text('加10 個假名(1)'), findsOneWidget);
     expect(find.text('跳過10'), findsOneWidget);
@@ -257,8 +275,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('五十音'));
     await tester.pumpAndSettle();
-    await check('平假名', 'あ');
-    await check('片假名', 'ア');
+    await check('學習平假名', 'あ');
+    await check('學習片假名', 'ア');
   });
 
   testWidgets('平假名 controls fit a phone width', (tester) async {

@@ -301,28 +301,54 @@ class KanaMenuPage extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('五十音')),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          const gap = 16.0;
+          final groupHeight = kanaButtonSize.height * 2 + gap;
+          final room = (constraints.maxHeight - groupHeight).clamp(
+            0.0,
+            double.infinity,
+          );
+          // Center of the pair sits in the middle of the upper half.
+          final top = (constraints.maxHeight * 0.25 - groupHeight / 2).clamp(
+            0.0,
+            room,
+          );
+          return Stack(
             children: [
-              ElevatedButton(
-                style: buttonStyle,
-                onPressed: () =>
-                    _open(context, '平假名', hiraganaCards, hiraganaStudy),
-                child: const Text('平假名'),
-              ),
-              const SizedBox(height: 16),
-              ElevatedButton(
-                style: buttonStyle,
-                onPressed: () =>
-                    _open(context, '片假名', katakanaCards, katakanaStudy),
-                child: const Text('片假名'),
+              Positioned(
+                top: top,
+                left: 0,
+                right: 0,
+                child: Column(
+                  children: [
+                    ElevatedButton(
+                      style: buttonStyle,
+                      onPressed: () => _open(
+                        context,
+                        '學習平假名',
+                        hiraganaCards,
+                        hiraganaStudy,
+                      ),
+                      child: const Text('學習平假名'),
+                    ),
+                    const SizedBox(height: gap),
+                    ElevatedButton(
+                      style: buttonStyle,
+                      onPressed: () => _open(
+                        context,
+                        '學習片假名',
+                        katakanaCards,
+                        katakanaStudy,
+                      ),
+                      child: const Text('學習片假名'),
+                    ),
+                  ],
+                ),
               ),
             ],
-          ),
-        ),
+          );
+        },
       ),
     );
   }
