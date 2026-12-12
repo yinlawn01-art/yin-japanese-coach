@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 2.0.0+12
+version: 2.1.0+37
 
 environment:
   sdk: ^3.13.4
@@ -50,12 +50,28 @@ flutter:
     - assets/n5_verbs.json
     - assets/n5_nouns.json
     - assets/n5_adjectives.json
+    - assets/n5_adverbs.json
+    - assets/n5_other.json
     - assets/homepage_shinkai.jpg
+    - assets/home_title.png
+    - assets/example_patterns/
 
   fonts:
     - family: LXGW WenKai
       fonts:
         - asset: fonts/LXGWWenKai-Regular.ttf
+    - family: AppHan
+      fonts:
+        - asset: fonts/AppHan-Regular.otf
+    - family: AppText
+      fonts:
+        - asset: fonts/AppText-Regular.ttf
+    - family: AppJapanese
+      fonts:
+        - asset: fonts/AppJapanese-Regular.ttf
+    - family: AppEmoji
+      fonts:
+        - asset: fonts/AppEmoji-Regular.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:
