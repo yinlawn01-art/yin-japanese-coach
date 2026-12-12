@@ -461,22 +461,38 @@ void main() {
     expect(aCard.isFavorite, isTrue);
     await tester.tap(find.byKey(const Key('kana-あ')));
     await tester.pumpAndSettle();
+    expect(aCard.isFavorite, isFalse);
+    for (final card in allKanaCards) {
+      card.isFavorite = true;
+    }
+    await loadKanaFavorites();
+    expect(aCard.isFavorite, isFalse);
+    await tester.tap(find.byKey(const Key('kana-あ')));
+    await tester.pumpAndSettle();
     expect(aCard.isFavorite, isTrue);
 
     await tester.tap(find.byKey(const Key('word-あ')));
     await tester.pumpAndSettle();
     expect(rain.isFavorite, isTrue);
     expect(rain.isZhJaFavorite, isFalse);
+    await tester.tap(find.byKey(const Key('word-あ')));
+    await tester.pumpAndSettle();
+    expect(rain.isFavorite, isFalse);
 
     await tester.tap(find.byKey(const Key('zh-あ')));
     await tester.pumpAndSettle();
     expect(rain.isZhJaFavorite, isTrue);
+    await tester.tap(find.byKey(const Key('zh-あ')));
+    await tester.pumpAndSettle();
+    expect(rain.isZhJaFavorite, isFalse);
 
-    rain.isZhJaFavorite = false;
     await tester.tap(find.byKey(const Key('en-あ')));
     await tester.pumpAndSettle();
     expect(rain.isZhJaFavorite, isTrue);
-    expect(rain.isFavorite, isTrue);
+    expect(rain.isFavorite, isFalse);
+    await tester.tap(find.byKey(const Key('en-あ')));
+    await tester.pumpAndSettle();
+    expect(rain.isZhJaFavorite, isFalse);
 
     final wo = hiraganaCards.firstWhere((card) => card.example == 'みずをのむ');
     final woWord = find.byKey(Key('word-${wo.kana}'));
@@ -510,9 +526,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(asia.isFavorite, isTrue);
     expect(asia.isZhJaFavorite, isFalse);
+    await tester.tap(find.byKey(const Key('word-ア')));
+    await tester.pumpAndSettle();
+    expect(asia.isFavorite, isFalse);
     await tester.tap(find.byKey(const Key('en-ア')));
     await tester.pumpAndSettle();
     expect(asia.isZhJaFavorite, isTrue);
+    await tester.tap(find.byKey(const Key('en-ア')));
+    await tester.pumpAndSettle();
+    expect(asia.isZhJaFavorite, isFalse);
   });
 
   testWidgets('收藏五十音 answer star is above the kana and removes it', (

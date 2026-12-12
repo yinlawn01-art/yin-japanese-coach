@@ -75,27 +75,23 @@ class _KanaReferencePageState extends State<KanaReferencePage> {
     super.dispose();
   }
 
-  Future<void> _addKana(KanaCard card) async {
-    if (card.isFavorite) return;
+  Future<void> _toggleKana(KanaCard card) async {
     setState(() {
-      card.isFavorite = true;
+      card.isFavorite = !card.isFavorite;
     });
     await saveKanaFavorites();
   }
 
-  Future<void> _addWord(
+  Future<void> _toggleWord(
     Vocabulary? word, {
     required bool chineseToJapanese,
   }) async {
     if (word == null) return;
-    final already =
-        chineseToJapanese ? word.isZhJaFavorite : word.isFavorite;
-    if (already) return;
     setState(() {
       if (chineseToJapanese) {
-        word.isZhJaFavorite = true;
+        word.isZhJaFavorite = !word.isZhJaFavorite;
       } else {
-        word.isFavorite = true;
+        word.isFavorite = !word.isFavorite;
       }
     });
     await saveDirectionFavorites(chineseToJapanese);
@@ -221,11 +217,11 @@ class _KanaReferencePageState extends State<KanaReferencePage> {
                       word?.english ?? '',
                     ],
                     taps: [
-                      () => _addKana(card),
+                      () => _toggleKana(card),
                       null,
-                      () => _addWord(word, chineseToJapanese: false),
-                      () => _addWord(word, chineseToJapanese: true),
-                      () => _addWord(word, chineseToJapanese: true),
+                      () => _toggleWord(word, chineseToJapanese: false),
+                      () => _toggleWord(word, chineseToJapanese: true),
+                      () => _toggleWord(word, chineseToJapanese: true),
                     ],
                     colors: [
                       kanaSaved ? kanaReferenceSaved : lookInk,
