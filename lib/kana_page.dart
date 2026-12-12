@@ -7,6 +7,7 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'app_look.dart';
 import 'bundled_text.dart';
 import 'kana_data.dart';
+import 'kana_reference_page.dart';
 import 'romaji_speech.dart';
 import 'soft_speech.dart';
 import 'word_study.dart';
@@ -288,6 +289,52 @@ class KanaMenuPage extends StatelessWidget {
     );
   }
 
+  void _openList(
+    BuildContext context,
+    String title,
+    List<KanaCard> cards,
+  ) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => KanaReferencePage(
+          title: title,
+          cards: cards,
+        ),
+      ),
+    );
+  }
+
+  Widget _menuPair({
+    required double top,
+    required ButtonStyle buttonStyle,
+    required String firstLabel,
+    required String secondLabel,
+    required VoidCallback onFirst,
+    required VoidCallback onSecond,
+  }) {
+    return Positioned(
+      top: top,
+      left: 0,
+      right: 0,
+      child: Column(
+        children: [
+          ElevatedButton(
+            style: buttonStyle,
+            onPressed: onFirst,
+            child: Text(firstLabel),
+          ),
+          const SizedBox(height: 16),
+          ElevatedButton(
+            style: buttonStyle,
+            onPressed: onSecond,
+            child: Text(secondLabel),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final buttonStyle = ElevatedButton.styleFrom(
@@ -309,42 +356,49 @@ class KanaMenuPage extends StatelessWidget {
             0.0,
             double.infinity,
           );
-          // Center of the pair sits in the middle of the upper half.
-          final top = (constraints.maxHeight * 0.25 - groupHeight / 2).clamp(
+          // Center of each pair sits in the middle of its half of the page.
+          final upperTop =
+              (constraints.maxHeight * 0.25 - groupHeight / 2).clamp(
             0.0,
             room,
           );
+          var lowerTop =
+              (constraints.maxHeight * 0.75 - groupHeight / 2).clamp(
+            0.0,
+            room,
+          );
+          final belowUpper = upperTop + groupHeight + gap;
+          if (lowerTop < belowUpper &&
+              belowUpper + groupHeight <= constraints.maxHeight) {
+            lowerTop = belowUpper;
+          }
           return Stack(
             children: [
-              Positioned(
-                top: top,
-                left: 0,
-                right: 0,
-                child: Column(
-                  children: [
-                    ElevatedButton(
-                      style: buttonStyle,
-                      onPressed: () => _open(
-                        context,
-                        '學習平假名',
-                        hiraganaCards,
-                        hiraganaStudy,
-                      ),
-                      child: const Text('學習平假名'),
-                    ),
-                    const SizedBox(height: gap),
-                    ElevatedButton(
-                      style: buttonStyle,
-                      onPressed: () => _open(
-                        context,
-                        '學習片假名',
-                        katakanaCards,
-                        katakanaStudy,
-                      ),
-                      child: const Text('學習片假名'),
-                    ),
-                  ],
+              _menuPair(
+                top: upperTop,
+                buttonStyle: buttonStyle,
+                firstLabel: '學習平假名',
+                secondLabel: '學習片假名',
+                onFirst: () => _open(
+                  context,
+                  '學習平假名',
+                  hiraganaCards,
+                  hiraganaStudy,
                 ),
+                onSecond: () => _open(
+                  context,
+                  '學習片假名',
+                  katakanaCards,
+                  katakanaStudy,
+                ),
+              ),
+              _menuPair(
+                top: lowerTop,
+                buttonStyle: buttonStyle,
+                firstLabel: '平假名',
+                secondLabel: '片假名',
+                onFirst: () => _openList(context, '平假名', hiraganaCards),
+                onSecond: () => _openList(context, '片假名', katakanaCards),
               ),
             ],
           );

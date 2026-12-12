@@ -150,6 +150,17 @@ void main() {
     expect(hiraganaButton.center.dx, closeTo(page.width / 2, 1));
     expect(katakanaButton.center.dx, closeTo(page.width / 2, 1));
     expect(katakanaButton.top, greaterThan(hiraganaButton.bottom));
+    final plainHiragana = tester.getRect(
+      find.widgetWithText(ElevatedButton, '平假名'),
+    );
+    final plainKatakana = tester.getRect(
+      find.widgetWithText(ElevatedButton, '片假名'),
+    );
+    final lowerMiddle = (plainHiragana.top + plainKatakana.bottom) / 2;
+    expect(lowerMiddle, closeTo(bodyTop + bodyHeight * 0.75, 1));
+    expect(plainHiragana.center.dx, closeTo(page.width / 2, 1));
+    expect(plainKatakana.center.dx, closeTo(page.width / 2, 1));
+    expect(plainHiragana.top, greaterThan(katakanaButton.bottom));
 
     hiraganaStudy.reset();
     katakanaStudy.reset();
@@ -317,6 +328,163 @@ void main() {
     hiraganaStudy.restartFromBeginning();
     expect(hiraganaStudy.indexes, isEmpty);
     expect(hiraganaStudy.nextIndex, 0);
+  });
+
+  testWidgets('平假名 and 片假名 lists add the matching favorites', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    for (final card in allKanaCards) {
+      card.isFavorite = false;
+    }
+
+    Vocabulary sample({
+      required int number,
+      required String kanji,
+      required String hiragana,
+      required String romaji,
+      required String meaning,
+      required String english,
+    }) {
+      return Vocabulary(
+        number: number,
+        kanji: kanji,
+        hiragana: hiragana,
+        romaji: romaji,
+        meaning: meaning,
+        english: english,
+        wordType: '名詞',
+      );
+    }
+
+    Vocabulary useWord(Vocabulary created) {
+      for (final word in words) {
+        if (word.kanji == created.kanji || word.hiragana == created.hiragana) {
+          return word;
+        }
+      }
+      words.add(created);
+      return created;
+    }
+
+    final rain = useWord(
+      sample(
+        number: 9001,
+        kanji: '雨',
+        hiragana: 'あめ',
+        romaji: 'ame',
+        meaning: '雨',
+        english: 'rain',
+      ),
+    );
+    final asia = useWord(
+      sample(
+        number: 9002,
+        kanji: 'アジア',
+        hiragana: 'あじあ',
+        romaji: 'ajia',
+        meaning: '亞洲',
+        english: 'Asia',
+      ),
+    );
+    final rainWasFavorite = rain.isFavorite;
+    final rainWasZh = rain.isZhJaFavorite;
+    final asiaWasFavorite = asia.isFavorite;
+    final asiaWasZh = asia.isZhJaFavorite;
+    rain.isFavorite = false;
+    rain.isZhJaFavorite = false;
+    asia.isFavorite = false;
+    asia.isZhJaFavorite = false;
+    addTearDown(() {
+      words.removeWhere((word) => word.number == 9001 || word.number == 9002);
+      rain.isFavorite = rainWasFavorite;
+      rain.isZhJaFavorite = rainWasZh;
+      asia.isFavorite = asiaWasFavorite;
+      asia.isZhJaFavorite = asiaWasZh;
+      for (final card in allKanaCards) {
+        card.isFavorite = false;
+      }
+    });
+
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(const MaterialApp(home: KanaMenuPage()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ElevatedButton, '平假名'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('假名'), findsOneWidget);
+    expect(find.text('羅馬拼音'), findsOneWidget);
+    expect(find.text('單字'), findsOneWidget);
+    expect(find.text('中文單字翻譯'), findsOneWidget);
+    expect(find.text('英文單字翻譯'), findsOneWidget);
+    expect(find.text('あ'), findsOneWidget);
+    expect(find.text('a'), findsOneWidget);
+    expect(find.text('あめ'), findsOneWidget);
+    expect(find.text('雨'), findsOneWidget);
+    expect(find.text('rain'), findsOneWidget);
+
+    final aCard = hiraganaCards.firstWhere((card) => card.kana == 'あ');
+    await tester.tap(find.byKey(const Key('kana-あ')));
+    await tester.pumpAndSettle();
+    expect(aCard.isFavorite, isTrue);
+    await tester.tap(find.byKey(const Key('kana-あ')));
+    await tester.pumpAndSettle();
+    expect(aCard.isFavorite, isTrue);
+
+    await tester.tap(find.byKey(const Key('word-あ')));
+    await tester.pumpAndSettle();
+    expect(rain.isFavorite, isTrue);
+    expect(rain.isZhJaFavorite, isFalse);
+
+    await tester.tap(find.byKey(const Key('zh-あ')));
+    await tester.pumpAndSettle();
+    expect(rain.isZhJaFavorite, isTrue);
+
+    rain.isZhJaFavorite = false;
+    await tester.tap(find.byKey(const Key('en-あ')));
+    await tester.pumpAndSettle();
+    expect(rain.isZhJaFavorite, isTrue);
+    expect(rain.isFavorite, isTrue);
+
+    final wo = hiraganaCards.firstWhere((card) => card.example == 'みずをのむ');
+    final woWord = find.byKey(Key('word-${wo.kana}'));
+    await tester.scrollUntilVisible(woWord, 400);
+    for (var i = 0; i < 6; i++) {
+      final rect = tester.getRect(woWord);
+      if (rect.center.dy > 80 && rect.center.dy < 800) break;
+      await tester.drag(find.byType(ListView), const Offset(0, -140));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(woWord);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    for (final card in allKanaCards) {
+      card.isFavorite = false;
+    }
+    await loadKanaFavorites();
+    expect(aCard.isFavorite, isTrue);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ElevatedButton, '片假名'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('ア'), findsOneWidget);
+    expect(find.text('アジア'), findsOneWidget);
+    expect(find.text('亞洲'), findsOneWidget);
+    expect(find.text('Asia'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('word-ア')));
+    await tester.pumpAndSettle();
+    expect(asia.isFavorite, isTrue);
+    expect(asia.isZhJaFavorite, isFalse);
+    await tester.tap(find.byKey(const Key('en-ア')));
+    await tester.pumpAndSettle();
+    expect(asia.isZhJaFavorite, isTrue);
   });
 
   testWidgets('收藏五十音 answer star is above the kana and removes it', (
