@@ -20,9 +20,6 @@ const List<String> kanaReferenceHeaders = [
 /// Kana glyphs are twice the previous 20px size.
 const double kanaReferenceKanaSize = 40;
 
-/// Roman spelling, the word, and both translations are 200% larger than 14px.
-const double kanaReferenceDetailSize = 42;
-
 const List<int> _columnFlex = [4, 4, 4, 5, 5];
 
 /// The vocabulary word shown on a kana row, when the example is in the list.
@@ -229,7 +226,7 @@ class _KanaReferencePageState extends State<KanaReferencePage> {
                       lookRomaji,
                       jaSaved ? kanaReferenceSaved : lookInk,
                       zhSaved ? kanaReferenceSaved : lookMeaning,
-                      zhSaved ? kanaReferenceSaved : lookRomaji,
+                      zhSaved ? kanaReferenceSaved : lookMeaning,
                     ],
                     weights: [
                       FontWeight.w700,
@@ -245,13 +242,7 @@ class _KanaReferencePageState extends State<KanaReferencePage> {
                       Key('zh-${card.kana}'),
                       Key('en-${card.kana}'),
                     ],
-                    sizes: const [
-                      kanaReferenceKanaSize,
-                      kanaReferenceDetailSize,
-                      kanaReferenceDetailSize,
-                      kanaReferenceDetailSize,
-                      kanaReferenceDetailSize,
-                    ],
+                    sizes: const [kanaReferenceKanaSize, 14, 14, 14, 14],
                   );
                 },
               ),
