@@ -18,8 +18,149 @@ import 'example_sentence.dart';
 
 import 'romaji_speech.dart';
 
+import 'app_look.dart';
+import 'bundled_text.dart';
+
+class FavoriteWordsMenuPage extends StatefulWidget {
+  const FavoriteWordsMenuPage({super.key});
+
+  @override
+  State<FavoriteWordsMenuPage> createState() => _FavoriteWordsMenuPageState();
+}
+
+class _FavoriteWordsMenuPageState extends State<FavoriteWordsMenuPage> {
+  Future<void> _open(bool chineseToJapanese) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => FavoriteFlashcardPage(
+          chineseToJapanese: chineseToJapanese,
+        ),
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _clear(bool chineseToJapanese) async {
+    setState(() {
+      for (final word in words) {
+        if (chineseToJapanese) {
+          word.isZhJaFavorite = false;
+        } else {
+          word.isFavorite = false;
+        }
+      }
+    });
+    await saveDirectionFavorites(chineseToJapanese);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final jaCount = words.where((word) => word.isFavorite).length;
+    final zhCount = words.where((word) => word.isZhJaFavorite).length;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('收藏單字'),
+      ),
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _favoriteSplit(
+              label: '日→中單字($jaCount)',
+              clearKey: const Key('clear-ja-favorites'),
+              onOpen: () => _open(false),
+              onClear: () => _clear(false),
+            ),
+            const SizedBox(height: 16),
+            _favoriteSplit(
+              label: '中→日單字($zhCount)',
+              clearKey: const Key('clear-zh-favorites'),
+              onOpen: () => _open(true),
+              onClear: () => _clear(true),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Left pill keeps the saved-word list. Right cap clears that list.
+Widget _favoriteSplit({
+  required String label,
+  required Key clearKey,
+  required VoidCallback onOpen,
+  required VoidCallback onClear,
+}) {
+  const height = 64.0;
+  const gap = 10.0;
+  const rowWidth = 336.0;
+  const clearWidth = 86.0;
+  const openWidth = rowWidth - gap - clearWidth;
+  const radius = Radius.circular(height / 2);
+  const side = BorderSide(color: lookLine);
+  final labelStyle = bundledText.copyWith(fontSize: 22, height: 1.1);
+
+  ButtonStyle style(Size size, BorderRadius borderRadius) {
+    return ElevatedButton.styleFrom(
+      fixedSize: size,
+      minimumSize: size,
+      maximumSize: size,
+      padding: EdgeInsets.zero,
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      backgroundColor: lookCard,
+      foregroundColor: lookInkBlue,
+      surfaceTintColor: Colors.transparent,
+      shape: RaisedEdge(borderRadius: borderRadius, side: side),
+      textStyle: labelStyle,
+    );
+  }
+
+  return SizedBox(
+    width: rowWidth,
+    height: height,
+    child: Row(
+      children: [
+        SizedBox(
+          width: openWidth,
+          height: height,
+          child: ElevatedButton(
+            style: style(
+              const Size(openWidth, height),
+              const BorderRadius.horizontal(left: radius),
+            ),
+            onPressed: onOpen,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(label, maxLines: 1, style: labelStyle),
+            ),
+          ),
+        ),
+        const SizedBox(width: gap),
+        SizedBox(
+          width: clearWidth,
+          height: height,
+          child: ElevatedButton(
+            key: clearKey,
+            style: style(
+              const Size(clearWidth, height),
+              const BorderRadius.horizontal(right: radius),
+            ),
+            onPressed: onClear,
+            child: Text('清除', style: labelStyle),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
 class FavoriteFlashcardPage extends StatefulWidget {
-  const FavoriteFlashcardPage({super.key});
+  const FavoriteFlashcardPage({super.key, this.chineseToJapanese = false});
+
+  final bool chineseToJapanese;
 
   @override
   State<FavoriteFlashcardPage> createState() =>
@@ -31,14 +172,31 @@ class _FavoriteFlashcardPageState
 
       final FlutterTts flutterTts = FlutterTts();
 
-  List<Vocabulary> get favoriteWords =>
-      words
-          .where((w) => w.isFavorite)
-          .toList();
+  List<Vocabulary> get favoriteWords => words
+      .where(
+        (w) => widget.chineseToJapanese ? w.isZhJaFavorite : w.isFavorite,
+      )
+      .toList();
+
+  String get _pageTitle =>
+      widget.chineseToJapanese ? '中→日單字' : '日→中單字';
+
+  String _prompt(Vocabulary word) =>
+      widget.chineseToJapanese ? word.meaning : word.kanji;
+
+  void _clearSaved(Vocabulary word) {
+    if (widget.chineseToJapanese) {
+      word.isZhJaFavorite = false;
+    } else {
+      word.isFavorite = false;
+    }
+  }
 
     int currentIndex = 0;   
 
     bool showAnswer = false;
+
+    bool dropAfterContinue = false;
 
     bool showExample = false;
 
@@ -65,11 +223,16 @@ Future<void> _saveFavorites() async {
   final prefs = await SharedPreferences.getInstance();
 
   final favorites = words
-      .where((w) => w.isFavorite)
-      .map((w) => w.kanji)
+      .where(
+        (w) => widget.chineseToJapanese ? w.isZhJaFavorite : w.isFavorite,
+      )
+      .map((w) => w.favoriteKey)
       .toList();
 
-  await prefs.setStringList('favorites', favorites);
+  await prefs.setStringList(
+    widget.chineseToJapanese ? 'zhJaFavorites' : 'favorites',
+    favorites,
+  );
 }
 
 Future<void> speakJapanese(String romaji) async {
@@ -78,18 +241,25 @@ Future<void> speakJapanese(String romaji) async {
   await flutterTts.speak(pronunciationForRomaji(romaji));
 }
 
+void _toggleRemoveLater() {
+  setState(() {
+    dropAfterContinue = !dropAfterContinue;
+  });
+}
+
 Future<void> showCurrentAnswer() async {
-  final romaji = currentWord.romaji;
+  final reading = currentWord.romaji;
 
   setState(() {
     showAnswer = true;
+    dropAfterContinue = false;
   });
 
-  await speakJapanese(romaji);
+  await speakJapanese(reading);
 }
 
 Future<void> openExample() async {
-  final sentence = exampleSentenceFor(currentWord.kanji);
+  final sentence = currentWord.example;
   setState(() {
     showExample = true;
   });
@@ -107,6 +277,7 @@ double _studyShowAnswerTop({
   required double bodyHeight,
   required double bodyWidth,
   required String kanji,
+  String? romaji,
   required TextStyle countStyle,
   required TextStyle kanjiStyle,
   required TextScaler textScaler,
@@ -132,6 +303,9 @@ double _studyShowAnswerTop({
   final contentHeight = line('Word 1 / 1', countStyle) +
       gap +
       line(kanji, kanjiStyle) +
+      (romaji == null
+          ? 0
+          : romanSpellingHeight(romaji, bodyWidth - 48, textScaler)) +
       iconHeight +
       answerSlot +
       _studyShowAnswerSize.height;
@@ -186,22 +360,20 @@ Widget exampleBody(ExampleSentence sentence) {
                       fontSize: 32,
                       fontWeight: FontWeight.bold,
                       height: 1.4,
+                      color: lookInk,
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  speakableText(
-                    text: sentence.hiragana,
-                    japanese: sentence.romaji,
-                    style: const TextStyle(fontSize: 24),
-                  ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 4),
                   speakableText(
                     text: sentence.romaji,
                     japanese: sentence.romaji,
-                    style: const TextStyle(
-                      fontSize: 24,
-                      color: Colors.orange,
-                    ),
+                    style: lookRomajiStyle,
+                  ),
+                  const SizedBox(height: 10),
+                  speakableText(
+                    text: sentence.hiragana,
+                    japanese: sentence.romaji,
+                    style: const TextStyle(fontSize: 24, color: lookReading),
                   ),
                   const SizedBox(height: 10),
                   Text(
@@ -209,9 +381,21 @@ Widget exampleBody(ExampleSentence sentence) {
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontSize: 28,
-                      color: Colors.blue,
+                      color: lookMeaning,
                     ),
                   ),
+                  if (sentence.english.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      sentence.english,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 22,
+                        height: 1.2,
+                        color: lookMeaning,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -242,16 +426,18 @@ Widget speakableText({
 }
 
 Future<void> removeCurrentFavorite() async {
-  await flutterTts.stop();
+  if (favoriteWords.isEmpty) return;
+  _clearSaved(currentWord);
 
-  currentWord.isFavorite = false;
-  await _saveFavorites();
-
-  if (!mounted) return;
+  if (!mounted) {
+    await _saveFavorites();
+    return;
+  }
 
   setState(() {
     showAnswer = false;
     showExample = false;
+    dropAfterContinue = false;
 
     if (favoriteWords.isEmpty) {
       currentIndex = 0;
@@ -259,6 +445,9 @@ Future<void> removeCurrentFavorite() async {
       currentIndex = favoriteWords.length - 1;
     }
   });
+
+  unawaited(flutterTts.stop());
+  await _saveFavorites();
 }
 
 bool _isCurrentPlay(int generation) {
@@ -292,14 +481,26 @@ Future<void> _speakLine(
   flutterTts.setErrorHandler((_) => finish());
   flutterTts.setCancelHandler(finish);
 
-  await applyNaturalVoice(flutterTts, language);
+  try {
+    await applyNaturalVoice(flutterTts, language).timeout(
+      const Duration(seconds: 8),
+    );
+  } catch (_) {
+    finish();
+    return;
+  }
 
   if (!_isCurrentPlay(generation)) {
     finish();
     return;
   }
 
-  await flutterTts.speak(text);
+  try {
+    await flutterTts.speak(text).timeout(const Duration(seconds: 8));
+  } catch (_) {
+    finish();
+    return;
+  }
   await done.future.timeout(
     const Duration(seconds: 8),
     onTimeout: finish,
@@ -328,20 +529,108 @@ int _nextPlayIndex(int length, int current) {
   return next;
 }
 
+Future<void> _playJapaneseThenChinese(Vocabulary word, int generation) async {
+  if (!mounted || generation != _playGeneration) return;
+  setState(() {
+    playingWord = word;
+    showPlayingJapanese = true;
+  });
+
+  await _speakLine(
+    pronunciationForRomaji(word.romaji),
+    'ja-JP',
+    generation,
+  );
+  if (!_isCurrentPlay(generation)) return;
+  await _pause(const Duration(milliseconds: 1500), generation);
+  if (!_isCurrentPlay(generation)) return;
+
+  await _speakLine(
+    pronunciationForRomaji(word.romaji),
+    'ja-JP',
+    generation,
+  );
+  if (!_isCurrentPlay(generation)) return;
+  await _pause(const Duration(seconds: 2), generation);
+  if (!_isCurrentPlay(generation)) return;
+
+  if (!mounted || generation != _playGeneration) return;
+  setState(() {
+    showPlayingJapanese = false;
+  });
+
+  final chineseShownAt = DateTime.now();
+  await _speakLine(word.meaning, 'zh-TW', generation);
+  if (!_isCurrentPlay(generation)) return;
+
+  final chineseVisibleFor = DateTime.now().difference(chineseShownAt);
+  const minimumChineseTime = Duration(seconds: 2);
+  if (chineseVisibleFor < minimumChineseTime) {
+    await _pause(
+      minimumChineseTime - chineseVisibleFor,
+      generation,
+    );
+  }
+}
+
+Future<void> _playChineseThenJapanese(Vocabulary word, int generation) async {
+  if (!mounted || generation != _playGeneration) return;
+  setState(() {
+    playingWord = word;
+    showPlayingJapanese = false;
+  });
+
+  final chineseShownAt = DateTime.now();
+  await _speakLine(word.meaning, 'zh-TW', generation);
+  if (!_isCurrentPlay(generation)) return;
+
+  final chineseVisibleFor = DateTime.now().difference(chineseShownAt);
+  const minimumChineseTime = Duration(seconds: 2);
+  if (chineseVisibleFor < minimumChineseTime) {
+    await _pause(
+      minimumChineseTime - chineseVisibleFor,
+      generation,
+    );
+  }
+  if (!_isCurrentPlay(generation)) return;
+
+  if (!mounted || generation != _playGeneration) return;
+  setState(() {
+    showPlayingJapanese = true;
+  });
+
+  await _speakLine(
+    pronunciationForRomaji(word.romaji),
+    'ja-JP',
+    generation,
+  );
+  if (!_isCurrentPlay(generation)) return;
+  await _pause(const Duration(milliseconds: 1500), generation);
+  if (!_isCurrentPlay(generation)) return;
+
+  await _speakLine(
+    pronunciationForRomaji(word.romaji),
+    'ja-JP',
+    generation,
+  );
+  if (!_isCurrentPlay(generation)) return;
+  await _pause(const Duration(seconds: 2), generation);
+}
+
 Future<void> playAllFavorites() async {
   if (isPlayingFavorites || favoriteWords.isEmpty) return;
 
   final generation = ++_playGeneration;
   var index = random.nextInt(favoriteWords.length);
 
-  await flutterTts.stop();
-  if (!mounted || generation != _playGeneration) return;
-
   setState(() {
     isPlayingFavorites = true;
-    showPlayingJapanese = true;
+    showPlayingJapanese = !widget.chineseToJapanese;
     playingWord = favoriteWords[index];
   });
+
+  unawaited(flutterTts.stop());
+  if (!mounted || generation != _playGeneration) return;
 
   while (_isCurrentPlay(generation)) {
     final list = favoriteWords;
@@ -349,47 +638,10 @@ Future<void> playAllFavorites() async {
     if (index >= list.length) index = 0;
 
     final word = list[index];
-
-    if (!mounted || generation != _playGeneration) break;
-    setState(() {
-      playingWord = word;
-      showPlayingJapanese = true;
-    });
-
-    await _speakLine(
-      pronunciationForRomaji(word.romaji),
-      'ja-JP',
-      generation,
-    );
-    if (!_isCurrentPlay(generation)) break;
-    await _pause(const Duration(milliseconds: 1500), generation);
-    if (!_isCurrentPlay(generation)) break;
-
-    await _speakLine(
-      pronunciationForRomaji(word.romaji),
-      'ja-JP',
-      generation,
-    );
-    if (!_isCurrentPlay(generation)) break;
-    await _pause(const Duration(seconds: 2), generation);
-    if (!_isCurrentPlay(generation)) break;
-
-    if (!mounted || generation != _playGeneration) break;
-    setState(() {
-      showPlayingJapanese = false;
-    });
-
-    final chineseShownAt = DateTime.now();
-    await _speakLine(word.meaning, 'zh-TW', generation);
-    if (!_isCurrentPlay(generation)) break;
-
-    final chineseVisibleFor = DateTime.now().difference(chineseShownAt);
-    const minimumChineseTime = Duration(seconds: 2);
-    if (chineseVisibleFor < minimumChineseTime) {
-      await _pause(
-        minimumChineseTime - chineseVisibleFor,
-        generation,
-      );
+    if (widget.chineseToJapanese) {
+      await _playChineseThenJapanese(word, generation);
+    } else {
+      await _playJapaneseThenChinese(word, generation);
     }
     if (!_isCurrentPlay(generation)) break;
 
@@ -430,31 +682,38 @@ void dispose() {
 }
 
 Future<void> nextFavorite() async {
+  final removing = dropAfterContinue;
+  if (removing && favoriteWords.isNotEmpty) {
+    _clearSaved(currentWord);
+  }
 
-  await flutterTts.stop();
+  final total = favoriteWords.length;
+  var nextIndex = 0;
+  if (total > 1) {
+    if (removing) {
+      nextIndex = currentIndex >= total ? total - 1 : currentIndex;
+    } else {
+      do {
+        nextIndex = random.nextInt(total);
+      } while (nextIndex == currentIndex);
+    }
+  }
 
-  int nextIndex;
-
-  do {
-
-    nextIndex =
-        random.nextInt(
-          favoriteWords.length,
-        );
-
-  } while (
-    nextIndex == currentIndex &&
-    favoriteWords.length > 1
-  );
+  if (!mounted) {
+    unawaited(flutterTts.stop());
+    if (removing) await _saveFavorites();
+    return;
+  }
 
   setState(() {
-
+    dropAfterContinue = false;
     currentIndex = nextIndex;
-
     showAnswer = false;
     showExample = false;
-
   });
+
+  unawaited(flutterTts.stop());
+  if (removing) await _saveFavorites();
 }
 
   @override
@@ -462,9 +721,7 @@ Future<void> nextFavorite() async {
  if (favoriteWords.isEmpty) {
   return Scaffold(
     appBar: AppBar(
-      title: const Text(
-        '收藏單字',
-      ),
+      title: Text(_pageTitle),
     ),
     body: const Center(
       child: Text(
@@ -475,9 +732,7 @@ Future<void> nextFavorite() async {
 }   
 return Scaffold(
   appBar: AppBar(
-    title: const Text(
-      '收藏單字',
-    ),
+    title: Text(_pageTitle),
   ),
 
  body: isPlayingFavorites
@@ -494,14 +749,15 @@ return Scaffold(
             final showAnswerTop = _studyShowAnswerTop(
               bodyHeight: constraints.maxHeight,
               bodyWidth: constraints.maxWidth,
-              kanji: currentWord.kanji,
+              kanji: _prompt(currentWord),
+              romaji: null,
               countStyle: baseStyle.merge(const TextStyle(fontSize: 20)),
               kanjiStyle: baseStyle.merge(
                 const TextStyle(fontSize: 48, fontWeight: FontWeight.bold),
               ),
               textScaler: MediaQuery.textScalerOf(context),
             );
-            final sentence = exampleSentenceFor(currentWord.kanji);
+            final sentence = currentWord.example;
 
             final answerBottom = (constraints.maxHeight - showAnswerTop + 8)
                 .clamp(0.0, constraints.maxHeight);
@@ -613,22 +869,23 @@ Widget _playingFavoritesView() {
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(
-          height: 120,
-          child: Center(
-            child: Text(
-              text,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: showPlayingJapanese ? 48 : 40,
-                fontWeight: FontWeight.bold,
-                color: showPlayingJapanese
-                    ? Colors.black
-                    : Colors.blue,
-              ),
-            ),
+        Text(
+          text,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: showPlayingJapanese ? 48 : 40,
+            fontWeight: FontWeight.bold,
+            color: showPlayingJapanese ? lookInk : lookMeaning,
           ),
         ),
+        if (showPlayingJapanese && word != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            word.romaji,
+            textAlign: TextAlign.center,
+            style: lookRomajiStyle,
+          ),
+        ],
         const SizedBox(height: 24),
         _matchingButton(
           'Stop',
@@ -650,17 +907,11 @@ children: [
       ? speakableText(
           text: currentWord.kanji,
           japanese: currentWord.romaji,
-          style: const TextStyle(
-            fontSize: 48,
-            fontWeight: FontWeight.bold,
-          ),
+          style: lookPrompt,
         )
       : Text(
-          currentWord.kanji,
-          style: const TextStyle(
-            fontSize: 48,
-            fontWeight: FontWeight.bold,
-          ),
+          _prompt(currentWord),
+          style: lookPrompt,
         ),
 
   IconButton(
@@ -668,7 +919,7 @@ children: [
     tooltip: 'Remove from favorites',
     icon: const Icon(
       Icons.star,
-      color: Colors.amber,
+      color: lookGold,
     ),
     onPressed: removeCurrentFavorite,
   ),
@@ -676,7 +927,8 @@ children: [
   SizedBox(
     height: _answerSlotHeight,
     child: showAnswer
-        ? Column(
+        ? SingleChildScrollView(
+            child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               speakableText(
@@ -684,16 +936,7 @@ children: [
                 japanese: currentWord.romaji,
                 style: const TextStyle(
                   fontSize: 28,
-                  color: Colors.green,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                currentWord.romaji,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 24,
-                  color: Colors.orange,
+                  color: lookReading,
                 ),
               ),
               const SizedBox(height: 8),
@@ -703,7 +946,7 @@ children: [
                 style: const TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
-                  color: Colors.purple,
+                  color: lookInk,
                 ),
               ),
               const SizedBox(height: 10),
@@ -712,10 +955,33 @@ children: [
                 japanese: currentWord.romaji,
                 style: const TextStyle(
                   fontSize: 28,
-                  color: Colors.blue,
+                  color: lookMeaning,
                 ),
               ),
+              if (currentWord.english.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(
+                  currentWord.english,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    height: 1.1,
+                    color: lookMeaning,
+                  ),
+                ),
+              ],
+              if (currentWord.number > 0)
+                Text(
+                  '編號 ${currentWord.number}',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    height: 1.1,
+                    color: lookCount,
+                  ),
+                ),
             ],
+            ),
           )
         : const SizedBox.shrink(),
   ),
@@ -730,11 +996,18 @@ Widget _answeredFavorite() {
       speakableText(
         text: currentWord.kanji,
         japanese: currentWord.romaji,
-        style: const TextStyle(
-          fontSize: 48,
-          fontWeight: FontWeight.bold,
-          height: 1.0,
-        ),
+          style: const TextStyle(
+            fontSize: 48,
+            fontWeight: FontWeight.bold,
+            height: 1.0,
+            color: lookInk,
+          ),
+      ),
+      const SizedBox(height: 4),
+      Text(
+        currentWord.romaji,
+        textAlign: TextAlign.center,
+        style: lookRomajiStyle,
       ),
       IconButton(
         iconSize: 32,
@@ -742,11 +1015,11 @@ Widget _answeredFavorite() {
         visualDensity: VisualDensity.compact,
         constraints: const BoxConstraints.tightFor(width: 40, height: 40),
         tooltip: 'Remove from favorites',
-        icon: const Icon(
-          Icons.star,
-          color: Colors.amber,
+        icon: Icon(
+          dropAfterContinue ? Icons.star_border : Icons.star,
+          color: lookGold,
         ),
-        onPressed: removeCurrentFavorite,
+        onPressed: _toggleRemoveLater,
       ),
       speakableText(
         text: currentWord.hiragana,
@@ -754,17 +1027,7 @@ Widget _answeredFavorite() {
         style: const TextStyle(
           fontSize: 28,
           height: 1.1,
-          color: Colors.green,
-        ),
-      ),
-      const SizedBox(height: 4),
-      Text(
-        currentWord.romaji,
-        textAlign: TextAlign.center,
-        style: const TextStyle(
-          fontSize: 24,
-          height: 1.1,
-          color: Colors.orange,
+          color: lookReading,
         ),
       ),
       const SizedBox(height: 4),
@@ -775,7 +1038,7 @@ Widget _answeredFavorite() {
           fontSize: 22,
           height: 1.1,
           fontWeight: FontWeight.bold,
-          color: Colors.purple,
+          color: lookInk,
         ),
       ),
       const SizedBox(height: 4),
@@ -785,9 +1048,34 @@ Widget _answeredFavorite() {
         style: const TextStyle(
           fontSize: 28,
           height: 1.1,
-          color: Colors.blue,
+          color: lookMeaning,
         ),
       ),
+      if (currentWord.english.isNotEmpty) ...[
+        const SizedBox(height: 4),
+        Text(
+          currentWord.english,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            fontSize: 22,
+            height: 1.2,
+            color: lookMeaning,
+          ),
+        ),
+      ],
+      if (currentWord.number > 0)
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(
+            '編號 ${currentWord.number}',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 18,
+              height: 1.1,
+              color: lookCount,
+            ),
+          ),
+        ),
     ],
   );
 }

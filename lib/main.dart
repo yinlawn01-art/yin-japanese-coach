@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show OverflowBoxFit;
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'favorite_listening_page.dart';
@@ -6,6 +7,7 @@ import 'vocabulary_data.dart';
 import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'favorite_flashcard_page.dart';
+import 'bundled_text.dart';
 import 'soft_speech.dart';
 import 'example_sentence.dart';
 import 'romaji_speech.dart';
@@ -17,6 +19,8 @@ import 'learning_page.dart';
 import 'example_pattern_page.dart';
 import 'example_patterns.dart';
 import 'favorite_example_page.dart';
+import 'app_look.dart';
+import 'vocab_table_page.dart';
 
 Future<void> loadJsonFile(
   String path,
@@ -60,6 +64,18 @@ await loadJsonFile(
   'assets/n5_adjectives.json',
   '🟣 形容詞',
 );
+
+await loadJsonFile(
+  'assets/n5_adverbs.json',
+  '◆ 副詞',
+);
+
+await loadJsonFile(
+  'assets/n5_other.json',
+  '其他',
+);
+
+  words.sort((a, b) => a.number.compareTo(b.number));
 }
 
 
@@ -86,46 +102,101 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Yin Japanese Coach',
-      theme: ThemeData(
-        useMaterial3: true,
-        colorSchemeSeed: Colors.blue,
-      ),
+      theme: appTheme(),
       home: const HomePage(),
     );
   }
 }
 class Vocabulary {
+  final int number;
   final String kanji;
   final String hiragana;
   final String romaji;
   final String meaning;
+  final String english;
   final String wordType;
+  final String exampleJapanese;
+  final String exampleHiragana;
+  final String exampleRomaji;
+  final String exampleChinese;
+  final String exampleEnglish;
+  final String examplePattern;
+  final int exampleRank;
 
   bool isFavorite;
+  bool isZhJaFavorite;
 
 Vocabulary({
+  this.number = 0,
   required this.kanji,
   required this.hiragana,
   required this.romaji,
   required this.meaning,
+  this.english = '',
   required this.wordType,
+  this.exampleJapanese = '',
+  this.exampleHiragana = '',
+  this.exampleRomaji = '',
+  this.exampleChinese = '',
+  this.exampleEnglish = '',
+  this.examplePattern = '',
+  this.exampleRank = 0,
   this.isFavorite = false,
+  this.isZhJaFavorite = false,
 });
+
+  /// Saved favorites use the unique number. Tests that omit a number keep kanji.
+  String get favoriteKey => number > 0 ? '$number' : kanji;
+
+  ExampleSentence get example => ExampleSentence(
+    japanese: exampleJapanese,
+    hiragana: exampleHiragana,
+    romaji: exampleRomaji,
+    chinese: exampleChinese,
+    english: exampleEnglish,
+    pattern: examplePattern,
+    rank: exampleRank,
+  );
 
   factory Vocabulary.fromJson(
     Map<String, dynamic> json,
     String wordType,
   ) {
+    final kind = json['kind'];
+    final rawNumber = json['number'];
     return Vocabulary(
+      number: rawNumber is int ? rawNumber : int.tryParse('$rawNumber') ?? 0,
       kanji: json['kanji'],
       hiragana: json['hiragana'],
       romaji: json['romaji'],
       meaning: json['meaning'],
-      wordType: wordType,
+      english: json['english'] as String? ?? '',
+      wordType: kind == null ? wordType : '$wordType・$kind',
+      exampleJapanese: json['exampleJapanese'] as String? ?? '',
+      exampleHiragana: json['exampleHiragana'] as String? ?? '',
+      exampleRomaji: json['exampleRomaji'] as String? ?? '',
+      exampleChinese: json['exampleChinese'] as String? ?? '',
+      exampleEnglish: json['exampleEnglish'] as String? ?? '',
+      examplePattern: json['examplePattern'] as String? ?? '',
+      exampleRank: json['exampleRank'] is int
+          ? json['exampleRank'] as int
+          : int.tryParse('${json['exampleRank']}') ?? 0,
     );
   }
 }
 
+
+Future<void> saveDirectionFavorites(bool chineseToJapanese) async {
+  final prefs = await SharedPreferences.getInstance();
+  final saved = words
+      .where((word) => chineseToJapanese ? word.isZhJaFavorite : word.isFavorite)
+      .map((word) => word.favoriteKey)
+      .toList();
+  await prefs.setStringList(
+    chineseToJapanese ? 'zhJaFavorites' : 'favorites',
+    saved,
+  );
+}
 
 class HomePage extends StatefulWidget {
   
@@ -136,7 +207,7 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
 
   int get favoriteCount =>
-      words.where((w) => w.isFavorite).length;
+      words.where((w) => w.isFavorite || w.isZhJaFavorite).length;
 
   int get kanaFavoriteCount => favoriteKanaCards.length;
 
@@ -156,10 +227,14 @@ Future<void> loadFavoritesHome() async {
 
   final favorites =
       prefs.getStringList('favorites') ?? [];
+  final zhJaFavorites =
+      prefs.getStringList('zhJaFavorites') ?? [];
 
   for (var word in words) {
     word.isFavorite =
-        favorites.contains(word.kanji);
+        favorites.contains(word.favoriteKey);
+    word.isZhJaFavorite =
+        zhJaFavorites.contains(word.favoriteKey);
   }
 
   await loadKanaFavorites();
@@ -168,8 +243,6 @@ Future<void> loadFavoritesHome() async {
 
   if (mounted) setState(() {});
 }
-
-
 
   @override
   Widget build(BuildContext context) {
@@ -181,10 +254,14 @@ Future<void> loadFavoritesHome() async {
       padding: const EdgeInsets.symmetric(horizontal: 12),
       visualDensity: VisualDensity.standard,
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      textStyle: const TextStyle(fontSize: buttonFontSize, height: 1.1),
+      textStyle: bundledText.copyWith(fontSize: buttonFontSize, height: 1.1),
       backgroundColor: const Color(0x99FFFFFF),
       foregroundColor: const Color(0xFF1A4A8A),
       surfaceTintColor: Colors.transparent,
+      shape: const RaisedEdge(
+        borderRadius: BorderRadius.all(Radius.circular(28)),
+        side: BorderSide(color: Color(0xE6FFFFFF), width: 1.4),
+      ),
     );
 
     Widget homeButton(String label, Widget page) {
@@ -237,38 +314,32 @@ Future<void> loadFavoritesHome() async {
           child: LayoutBuilder(
             builder: (context, constraints) {
               final screenHeight = MediaQuery.sizeOf(context).height;
-              final titleTop = (screenHeight * 0.15 -
+              final titleTop = (screenHeight * 0.10 -
                       (screenHeight - constraints.maxHeight))
                   .clamp(0.0, constraints.maxHeight);
 
               final phone = constraints.maxWidth <= 480;
-              const title = Text(
-                '龍吟的學日文APP',
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                softWrap: false,
-                style: TextStyle(
-                  fontFamily: 'LXGW WenKai',
-                  fontSize: 42,
-                  color: Color(0xFF0A2F6B),
-                  letterSpacing: 4,
-                  height: 1.3,
-                  shadows: [
-                    Shadow(
-                      color: Color(0xE6FFFFFF),
-                      blurRadius: 16,
-                    ),
-                  ],
+              final sideInset = phone
+                  ? MediaQuery.paddingOf(context).horizontal
+                  : 0.0;
+              final titleWidth = (constraints.maxWidth - 40 - sideInset) * 1.2;
+              final title = OverflowBox(
+                fit: OverflowBoxFit.deferToChild,
+                maxWidth: titleWidth,
+                child: Image.asset(
+                  'assets/home_title.png',
+                  key: const Key('home-title'),
+                  width: titleWidth,
+                  fit: BoxFit.fitWidth,
+                  filterQuality: FilterQuality.high,
+                  semanticLabel: 'にちまんまん | 不急，日文會慢慢變好',
                 ),
               );
               final column = Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   SizedBox(height: titleTop),
-                  if (phone)
-                    const FittedBox(fit: BoxFit.scaleDown, child: title)
-                  else
-                    title,
+                  title,
                   SizedBox(height: phone ? 12 : 36),
                   Text(
                     'version: $appVersion',
@@ -296,7 +367,6 @@ Future<void> loadFavoritesHome() async {
                     ),
                   ),
                   SizedBox(height: phone ? 16 : 30),
-                  SizedBox(height: buttonHeight),
                   homeButton('學習', const LearningPage()),
                   const SizedBox(height: 10),
                   homeButton('五十音', const KanaMenuPage()),
@@ -307,7 +377,7 @@ Future<void> loadFavoritesHome() async {
                   const SizedBox(height: 10),
                   homeButton(
                     '收藏單字 ($favoriteCount)',
-                    const FavoriteFlashcardPage(),
+                    const FavoriteWordsMenuPage(),
                   ),
                   const SizedBox(height: 10),
                   homeButton(
@@ -319,6 +389,8 @@ Future<void> loadFavoritesHome() async {
                     '收藏例句($exampleFavoriteCount)',
                     const FavoriteExamplePage(),
                   ),
+                  const SizedBox(height: 10),
+                  homeButton('單字表', const VocabTableMenuPage()),
                 ],
               );
 
@@ -358,76 +430,161 @@ const Size _studyButtonSize = Size(336, 64);
 class FlashcardMenuPage extends StatelessWidget {
   const FlashcardMenuPage({super.key});
 
-  void _open(BuildContext context, List<Vocabulary> deck) {
+  void _open(
+    BuildContext context,
+    List<Vocabulary> deck, {
+    bool chineseToJapanese = false,
+  }) {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => FlashcardPage(deck: deck),
+        builder: (context) => FlashcardPage(
+          deck: deck,
+          chineseToJapanese: chineseToJapanese,
+        ),
       ),
+    );
+  }
+
+  Widget _directionPair(
+    BuildContext context,
+    ButtonStyle buttonStyle,
+    String title,
+    List<Vocabulary> deck, {
+    bool shuffle = false,
+    required double titleSize,
+    required double labelSize,
+    required double titleGap,
+    required double buttonGap,
+  }) {
+    List<Vocabulary> openDeck() => shuffle ? allWordsShuffled() : deck;
+    final labelStyle = bundledText.copyWith(fontSize: labelSize, height: 1);
+
+    return Column(
+      key: Key(title),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          '$title(${deck.length})',
+          style: bundledText.copyWith(
+            fontSize: titleSize,
+            fontWeight: FontWeight.w600,
+            color: lookInk,
+            height: 1,
+          ),
+        ),
+        SizedBox(height: titleGap),
+        ElevatedButton(
+          style: buttonStyle,
+          onPressed: deck.isEmpty ? null : () => _open(context, openDeck()),
+          child: Text('日→中單字', style: labelStyle),
+        ),
+        SizedBox(height: buttonGap),
+        ElevatedButton(
+          style: buttonStyle,
+          onPressed: deck.isEmpty
+              ? null
+              : () => _open(
+                  context,
+                  openDeck(),
+                  chineseToJapanese: true,
+                ),
+          child: Text('中→日單字', style: labelStyle),
+        ),
+      ],
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final buttonStyle = ElevatedButton.styleFrom(
-      fixedSize: _studyButtonSize,
-      minimumSize: _studyButtonSize,
-      maximumSize: _studyButtonSize,
-      padding: EdgeInsets.zero,
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      textStyle: const TextStyle(fontSize: 28),
-    );
-
     final nouns = wordsOfType('名詞');
     final verbs = wordsOfType('動詞');
     final adjectives = wordsOfType('形容詞');
+    final adverbs = wordsOfType('副詞');
+    final others = wordsOfType('其他');
+    final sections = <(String, List<Vocabulary>, bool)>[
+      ('名詞', nouns, false),
+      ('動詞', verbs, false),
+      ('形容詞', adjectives, false),
+      ('副詞', adverbs, false),
+      ('其他', others, false),
+      ('全部', words, true),
+    ];
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('單字'),
       ),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                ElevatedButton(
-                  style: buttonStyle,
-                  onPressed: () => _open(context, nouns),
-                  child: Text('名詞(${nouns.length})'),
-                ),
-                const SizedBox(height: 16),
-                ElevatedButton(
-                  style: buttonStyle,
-                  onPressed: () => _open(context, verbs),
-                  child: Text('動詞(${verbs.length})'),
-                ),
-                const SizedBox(height: 16),
-                ElevatedButton(
-                  style: buttonStyle,
-                  onPressed: () => _open(context, adjectives),
-                  child: Text('形容詞(${adjectives.length})'),
-                ),
-                const SizedBox(height: 16),
-                ElevatedButton(
-                  style: buttonStyle,
-                  onPressed: () => _open(context, allWordsShuffled()),
-                  child: Text('全部(${words.length})'),
-                ),
-              ],
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          const padH = 12.0;
+          const padV = 4.0;
+          const titleSize = 14.0;
+          const titleGap = 2.0;
+          const buttonGap = 3.0;
+          const sectionGap = 6.0;
+          final bottomInset = MediaQuery.paddingOf(context).bottom;
+          final chrome = padV * 2 +
+              bottomInset +
+              sections.length * (titleSize + titleGap + buttonGap) +
+              (sections.length - 1) * sectionGap;
+          final room = constraints.maxHeight - chrome;
+          var buttonHeight = room / (sections.length * 2);
+          if (buttonHeight > 52) buttonHeight = 52;
+          if (buttonHeight < 1) buttonHeight = 1;
+          final labelSize = buttonHeight * 0.42 > 22
+              ? 22.0
+              : buttonHeight * 0.42;
+          final maxWidth = constraints.maxWidth - padH * 2;
+          final buttonSize = Size(maxWidth > 336 ? 336 : maxWidth, buttonHeight);
+          final buttonStyle = ElevatedButton.styleFrom(
+            fixedSize: buttonSize,
+            minimumSize: buttonSize,
+            maximumSize: buttonSize,
+            padding: EdgeInsets.zero,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            textStyle: bundledText.copyWith(fontSize: labelSize, height: 1),
+          );
+
+          return Padding(
+            padding: EdgeInsets.fromLTRB(padH, padV, padH, padV + bottomInset),
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var i = 0; i < sections.length; i++) ...[
+                    if (i > 0) const SizedBox(height: sectionGap),
+                    _directionPair(
+                      context,
+                      buttonStyle,
+                      sections[i].$1,
+                      sections[i].$2,
+                      shuffle: sections[i].$3,
+                      titleSize: titleSize,
+                      labelSize: labelSize,
+                      titleGap: titleGap,
+                      buttonGap: buttonGap,
+                    ),
+                  ],
+                ],
+              ),
             ),
-          ),
-        ),
+          );
+        },
+      ),
     );
   }
 }
 
 class FlashcardPage extends StatefulWidget {
-  const FlashcardPage({super.key, required this.deck});
+  const FlashcardPage({
+    super.key,
+    required this.deck,
+    this.chineseToJapanese = false,
+  });
 
   final List<Vocabulary> deck;
+  final bool chineseToJapanese;
 
   @override
   State<FlashcardPage> createState() => _FlashcardPageState();
@@ -442,19 +599,9 @@ void initState() {
 }
 
 Future<void> saveFavorites() async {
+  await saveDirectionFavorites(widget.chineseToJapanese);
+
   final prefs = await SharedPreferences.getInstance();
-
-  final favorites =
-      words
-          .where((w) => w.isFavorite)
-          .map((w) => w.kanji)
-          .toList();
-
-  await prefs.setStringList(
-    'favorites',
-    favorites,
-  );
-
   final check =
       prefs.getStringList('favorites');
 
@@ -470,6 +617,7 @@ Future<void> saveFavorites() async {
 
   static const Size _actionButtonSize = Size(168, 48);
   static const double _answerSlotHeight = 210;
+  static const double _skipButtonHeight = 36;
 
   Future<void> speakJapanese(String romaji) async {
     await flutterTts.stop();
@@ -478,13 +626,13 @@ Future<void> saveFavorites() async {
   }
 
   Future<void> showCurrentAnswer() async {
-    final romaji = widget.deck[currentIndex].romaji;
+    final reading = widget.deck[currentIndex].romaji;
 
     setState(() {
       showAnswer = true;
     });
 
-    await speakJapanese(romaji);
+    await speakJapanese(reading);
   }
 
   void nextWord() {
@@ -497,8 +645,19 @@ Future<void> saveFavorites() async {
     });
   }
 
+  void skipFifty() {
+    flutterTts.stop();
+    setState(() {
+      if (widget.deck.isEmpty) return;
+      final next = currentIndex + 50;
+      currentIndex = next >= widget.deck.length ? 0 : next;
+      showAnswer = false;
+      showExample = false;
+    });
+  }
+
   Future<void> openExample() async {
-    final sentence = exampleSentenceFor(widget.deck[currentIndex].kanji);
+    final sentence = widget.deck[currentIndex].example;
     setState(() {
       showExample = true;
     });
@@ -601,6 +760,13 @@ Future<void> saveFavorites() async {
     return painter.height;
   }
 
+  String get _countText => widget.chineseToJapanese
+      ? '(${currentIndex + 1} of ${widget.deck.length})'
+      : 'Word ${currentIndex + 1} / ${widget.deck.length}';
+
+  String _prompt(Vocabulary word) =>
+      widget.chineseToJapanese ? word.meaning : word.kanji;
+
   /// Top of the action button inside the body, matching Show Answer's place
   /// after the button grows to Next's height around the same center.
   double _actionButtonTop({
@@ -611,10 +777,18 @@ Future<void> saveFavorites() async {
     required TextStyle countStyle,
     required TextStyle kanjiStyle,
     required TextScaler textScaler,
+    double iconHeight = 56,
   }) {
-    const iconHeight = 56.0;
     const gap = 40.0;
-    final contentHeight = _textHeight(countText, countStyle, bodyWidth - 48, textScaler) +
+    final countHeight = _textHeight(
+      countText,
+      countStyle,
+      bodyWidth - 48,
+      textScaler,
+    );
+    final countLineHeight =
+        countHeight > _skipButtonHeight ? countHeight : _skipButtonHeight;
+    final contentHeight = countLineHeight +
         gap +
         _textHeight(kanji, kanjiStyle, bodyWidth - 48, textScaler) +
         iconHeight +
@@ -625,25 +799,81 @@ Future<void> saveFavorites() async {
     return columnTop + 24 + contentHeight - _studyButtonSize.height;
   }
 
-  Widget _favoriteStar(Vocabulary word) {
+  bool _isDirectionFavorite(Vocabulary word) => widget.chineseToJapanese
+      ? word.isZhJaFavorite
+      : word.isFavorite;
+
+  Future<void> _toggleDirectionFavorite(Vocabulary word) async {
+    setState(() {
+      if (widget.chineseToJapanese) {
+        word.isZhJaFavorite = !word.isZhJaFavorite;
+      } else {
+        word.isFavorite = !word.isFavorite;
+      }
+    });
+
+    await saveFavorites();
+
+    print(
+      "Saved Favorites: "
+      "${words.where(_isDirectionFavorite).map((w) => w.kanji).toList()}"
+    );
+  }
+
+  Widget _favoriteStar(Vocabulary word, {bool compact = false}) {
+    final icon = Icon(
+      _isDirectionFavorite(word) ? Icons.star : Icons.star_border,
+      color: lookGold,
+    );
+    if (compact) {
+      return IconButton(
+        iconSize: 32,
+        padding: EdgeInsets.zero,
+        visualDensity: VisualDensity.compact,
+        constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+        icon: icon,
+        onPressed: () => _toggleDirectionFavorite(word),
+      );
+    }
     return IconButton(
       iconSize: 40,
-      icon: Icon(
-        word.isFavorite ? Icons.star : Icons.star_border,
-        color: Colors.amber,
+      icon: icon,
+      onPressed: () => _toggleDirectionFavorite(word),
+    );
+  }
+
+  Widget _skipFiftyButton() {
+    return SizedBox(
+      height: _skipButtonHeight,
+      child: ElevatedButton(
+        style: ElevatedButton.styleFrom(
+          minimumSize: const Size(72, _skipButtonHeight),
+          maximumSize: const Size(120, _skipButtonHeight),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+        onPressed: skipFifty,
+        child: Text(
+          '跳過50',
+          style: bundledText.copyWith(fontSize: 16, height: 1.1),
+        ),
       ),
-      onPressed: () async {
-        setState(() {
-          word.isFavorite = !word.isFavorite;
-        });
+    );
+  }
 
-        await saveFavorites();
-
-        print(
-          "Saved Favorites: "
-          "${words.where((w) => w.isFavorite).map((w) => w.kanji).toList()}"
-        );
-      },
+  Widget _countLine(TextStyle style) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          _countText,
+          textAlign: TextAlign.center,
+          style: style,
+        ),
+        const SizedBox(width: 12),
+        _skipFiftyButton(),
+      ],
     );
   }
 
@@ -651,19 +881,12 @@ Future<void> saveFavorites() async {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          'Word ${currentIndex + 1} / ${widget.deck.length}',
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 20),
-        ),
+        _countLine(lookCountPlain),
         const SizedBox(height: 40),
         Text(
-          word.kanji,
+          _prompt(word),
           textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontSize: 48,
-            fontWeight: FontWeight.bold,
-          ),
+          style: lookPrompt,
         ),
         _favoriteStar(word),
         const SizedBox(height: _answerSlotHeight),
@@ -672,53 +895,30 @@ Future<void> saveFavorites() async {
   }
 
   Widget _answeredWord(Vocabulary word) {
+    if (widget.chineseToJapanese) {
+      return _chinesePromptAnswer(word);
+    }
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          'Word ${currentIndex + 1} / ${widget.deck.length}',
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 20, height: 1.1),
-        ),
+        _countLine(lookCountStyle),
         const SizedBox(height: 8),
         speakableText(
           text: word.kanji,
           japanese: word.romaji,
-          style: const TextStyle(
-            fontSize: 48,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        IconButton(
-          iconSize: 32,
-          padding: EdgeInsets.zero,
-          visualDensity: VisualDensity.compact,
-          constraints: const BoxConstraints.tightFor(width: 40, height: 40),
-          icon: Icon(
-            word.isFavorite ? Icons.star : Icons.star_border,
-            color: Colors.amber,
-          ),
-          onPressed: () async {
-            setState(() {
-              word.isFavorite = !word.isFavorite;
-            });
-            await saveFavorites();
-          },
-        ),
-        speakableText(
-          text: word.hiragana,
-          japanese: word.romaji,
-          style: const TextStyle(fontSize: 24, height: 1.1),
+          style: lookPrompt,
         ),
         const SizedBox(height: 4),
         speakableText(
           text: word.romaji,
           japanese: word.romaji,
-          style: const TextStyle(
-            fontSize: 24,
-            height: 1.1,
-            color: Colors.orange,
-          ),
+          style: lookRomajiStyle.copyWith(fontSize: 32, height: 1.05),
+        ),
+        _favoriteStar(word, compact: true),
+        speakableText(
+          text: word.hiragana,
+          japanese: word.romaji,
+          style: lookReadingStyle,
         ),
         const SizedBox(height: 4),
         Text(
@@ -727,7 +927,8 @@ Future<void> saveFavorites() async {
           style: const TextStyle(
             fontSize: 24,
             height: 1.1,
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w600,
+            color: lookInk,
           ),
         ),
         const SizedBox(height: 4),
@@ -737,9 +938,90 @@ Future<void> saveFavorites() async {
           style: const TextStyle(
             fontSize: 28,
             height: 1.1,
-            color: Colors.blue,
+            color: lookMeaning,
           ),
         ),
+        if (word.english.isNotEmpty || word.number > 0)
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text(
+              [
+                if (word.english.isNotEmpty) word.english,
+                if (word.number > 0) '編號 ${word.number}',
+              ].join('   '),
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 18,
+                height: 1.1,
+                color: lookMeaning,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// Same fields as the study answer: kanji, reading, romaji, 詞性, meaning.
+  Widget _chinesePromptAnswer(Vocabulary word) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _countLine(lookCountStyle),
+        const SizedBox(height: 8),
+        speakableText(
+          text: word.kanji,
+          japanese: word.romaji,
+          style: lookPrompt,
+        ),
+        const SizedBox(height: 4),
+        speakableText(
+          text: word.romaji,
+          japanese: word.romaji,
+          style: lookRomajiStyle.copyWith(fontSize: 32, height: 1.05),
+        ),
+        _favoriteStar(word, compact: true),
+        speakableText(
+          text: word.hiragana,
+          japanese: word.romaji,
+          style: lookReadingStyle,
+        ),
+        const SizedBox(height: 4),
+        Text(
+          '詞性：${word.wordType}',
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            fontSize: 24,
+            height: 1.1,
+            fontWeight: FontWeight.w600,
+            color: lookInk,
+          ),
+        ),
+        const SizedBox(height: 4),
+        speakableText(
+          text: word.meaning,
+          japanese: word.romaji,
+          style: const TextStyle(
+            fontSize: 28,
+            height: 1.1,
+            color: lookMeaning,
+          ),
+        ),
+        if (word.english.isNotEmpty || word.number > 0)
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text(
+              [
+                if (word.english.isNotEmpty) word.english,
+                if (word.number > 0) '編號 ${word.number}',
+              ].join('   '),
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 18,
+                height: 1.1,
+                color: lookMeaning,
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -761,24 +1043,22 @@ Future<void> saveFavorites() async {
                       japanese: sentence.romaji,
                       style: const TextStyle(
                         fontSize: 32,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w700,
                         height: 1.4,
+                        color: lookInk,
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    speakableText(
-                      text: sentence.hiragana,
-                      japanese: sentence.romaji,
-                      style: const TextStyle(fontSize: 24),
-                    ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 4),
                     speakableText(
                       text: sentence.romaji,
                       japanese: sentence.romaji,
-                      style: const TextStyle(
-                        fontSize: 24,
-                        color: Colors.orange,
-                      ),
+                      style: lookRomajiStyle,
+                    ),
+                    const SizedBox(height: 10),
+                    speakableText(
+                      text: sentence.hiragana,
+                      japanese: sentence.romaji,
+                      style: const TextStyle(fontSize: 24, color: lookReading),
                     ),
                     const SizedBox(height: 10),
                     Text(
@@ -786,9 +1066,45 @@ Future<void> saveFavorites() async {
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         fontSize: 28,
-                        color: Colors.blue,
+                        color: lookMeaning,
                       ),
                     ),
+                    if (sentence.english.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        sentence.english,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 22,
+                          height: 1.2,
+                          color: lookMeaning,
+                        ),
+                      ),
+                    ],
+                    if (sentence.pattern.isNotEmpty) ...[
+                      const SizedBox(height: 14),
+                      Text(
+                        '例句句型：${sentence.pattern}',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 22,
+                          height: 1.3,
+                          color: lookInk,
+                        ),
+                      ),
+                    ],
+                    if (sentence.rank > 0) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        '例句常用度排名：${sentence.rank}',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 22,
+                          height: 1.3,
+                          color: lookCount,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -802,7 +1118,7 @@ Future<void> saveFavorites() async {
   @override
   Widget build(BuildContext context) {
     final word = widget.deck[currentIndex];
-    final sentence = exampleSentenceFor(word.kanji);
+    final sentence = word.example;
 
     final largeLabelSize =
         (Theme.of(context).textTheme.labelLarge?.fontSize ?? 14) * 2;
@@ -821,13 +1137,14 @@ Future<void> saveFavorites() async {
           final buttonTop = _actionButtonTop(
             bodyHeight: constraints.maxHeight,
             bodyWidth: constraints.maxWidth,
-            countText: 'Word ${currentIndex + 1} / ${widget.deck.length}',
-            kanji: word.kanji,
+            countText: _countText,
+            kanji: _prompt(word),
             countStyle: baseStyle.merge(const TextStyle(fontSize: 20)),
             kanjiStyle: baseStyle.merge(
               const TextStyle(fontSize: 48, fontWeight: FontWeight.bold),
             ),
             textScaler: MediaQuery.textScalerOf(context),
+            iconHeight: 56,
           );
           final contentBottom = (constraints.maxHeight - buttonTop + 8)
               .clamp(0.0, constraints.maxHeight);
@@ -1006,7 +1323,7 @@ void dispose() {
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontSize: 42,
-                color: Colors.blue,
+                color: lookMeaning,
               ),
             ),
 
@@ -1079,7 +1396,7 @@ class FavoritesPage extends StatelessWidget {
           return ListTile(
             leading: const Icon(
               Icons.star,
-              color: Colors.amber,
+              color: lookGold,
             ),
 
             title: Text(word.kanji),
@@ -1193,7 +1510,7 @@ class _FavoriteListeningPageState
 
               style: const TextStyle(
                 fontSize: 42,
-                color: Colors.blue,
+                color: lookMeaning,
                 fontWeight:
                     FontWeight.bold,
               ),

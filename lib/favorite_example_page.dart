@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import 'app_look.dart';
 import 'example_patterns.dart';
 import 'kana_page.dart';
 
@@ -18,6 +19,7 @@ class _FavoriteExamplePageState extends State<FavoriteExamplePage> {
   final Random random = Random();
   int index = 0;
   bool showAnswer = false;
+  bool dropAfterContinue = false;
   bool ready = false;
   bool isPlaying = false;
   bool showChinese = false;
@@ -67,28 +69,46 @@ class _FavoriteExamplePageState extends State<FavoriteExamplePage> {
     await saveExampleFavorites();
   }
 
+  void _toggleRemoveLater() {
+    setState(() {
+      dropAfterContinue = !dropAfterContinue;
+    });
+  }
+
   Future<void> _showAnswer() async {
-    final romaji = sentence.romaji;
+    final reading = sentence.romaji;
     setState(() {
       showAnswer = true;
+      dropAfterContinue = false;
     });
     final token = speaker.begin();
-    await speaker.speakRomaji(romaji, token);
+    await speaker.speakRomaji(reading, token);
   }
 
   void _next() {
+    final removing = dropAfterContinue;
+    final japanese = sentence.japanese;
+    if (removing) {
+      exampleFavorites.remove(japanese);
+    }
     final total = sentences.length;
     var nextIndex = 0;
     if (total > 1) {
-      do {
-        nextIndex = random.nextInt(total);
-      } while (nextIndex == index);
+      if (removing) {
+        nextIndex = index >= total ? total - 1 : index;
+      } else {
+        do {
+          nextIndex = random.nextInt(total);
+        } while (nextIndex == index);
+      }
     }
     setState(() {
+      dropAfterContinue = false;
       index = nextIndex;
       showAnswer = false;
     });
     unawaited(speaker.stop());
+    if (removing) unawaited(saveExampleFavorites());
   }
 
   int _nextPlayIndex(int length, int current) {
@@ -165,6 +185,12 @@ class _FavoriteExamplePageState extends State<FavoriteExamplePage> {
 
   void _speak(String romaji) {
     final token = speaker.begin();
+    if (isPlaying && mounted) {
+      setState(() {
+        isPlaying = false;
+        showAnswer = false;
+      });
+    }
     unawaited(speaker.speakRomaji(romaji, token));
   }
 
@@ -179,7 +205,7 @@ class _FavoriteExamplePageState extends State<FavoriteExamplePage> {
     if (sentences.isEmpty) {
       return Scaffold(
         appBar: AppBar(title: const Text('收藏例句')),
-        body: const Center(child: Text('還沒有收藏例句。')),
+        body: const Center(child: QuietNote('還沒有收藏例句。')),
       );
     }
     return Scaffold(
@@ -201,18 +227,39 @@ class _FavoriteExamplePageState extends State<FavoriteExamplePage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            SizedBox(
-              height: 160,
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 160),
               child: Center(
-                child: Text(
-                  text,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: showChinese ? 32 : 36,
-                    fontWeight: FontWeight.bold,
-                    color: showChinese ? Colors.blue : Colors.black,
-                  ),
-                ),
+                child: showChinese || current == null
+                    ? Text(
+                        text,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 32,
+                          fontWeight: FontWeight.bold,
+                          color: lookMeaning,
+                        ),
+                      )
+                    : Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _speakable(
+                            current.japanese,
+                            current.romaji,
+                            const TextStyle(
+                              fontSize: 36,
+                              fontWeight: FontWeight.bold,
+                              color: lookInk,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            current.romaji,
+                            textAlign: TextAlign.center,
+                            style: lookRomajiStyle,
+                          ),
+                        ],
+                      ),
               ),
             ),
             const SizedBox(height: 24),
@@ -248,13 +295,18 @@ class _FavoriteExamplePageState extends State<FavoriteExamplePage> {
                         fontSize: 32,
                         fontWeight: FontWeight.bold,
                         height: 1.3,
+                        color: lookInk,
                       ),
                     ),
+                    const SizedBox(height: 4),
+                    _speakable(current.romaji, current.romaji, lookRomajiStyle),
                     kanaStar(
-                      favorite: true,
-                      onPressed: () {
-                        unawaited(_remove());
-                      },
+                      favorite: showAnswer ? !dropAfterContinue : true,
+                      onPressed: showAnswer
+                          ? _toggleRemoveLater
+                          : () {
+                              unawaited(_remove());
+                            },
                       tooltip: 'Remove from favorites',
                     ),
                     if (showAnswer) ...[
@@ -265,17 +317,7 @@ class _FavoriteExamplePageState extends State<FavoriteExamplePage> {
                         const TextStyle(
                           fontSize: 24,
                           height: 1.1,
-                          color: Colors.green,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        current.romaji,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 24,
-                          height: 1.1,
-                          color: Colors.orange,
+                          color: lookReading,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -285,9 +327,22 @@ class _FavoriteExamplePageState extends State<FavoriteExamplePage> {
                         style: const TextStyle(
                           fontSize: 28,
                           height: 1.1,
-                          color: Colors.blue,
+                          color: lookMeaning,
                         ),
                       ),
+                      if (current.english.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          current.english,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 22,
+                            height: 1.2,
+                            color: lookMeaning,
+                          ),
+                        ),
+                      ],
+                      ...examplePatternRankLines(current),
                     ],
                     const SizedBox(height: 24),
                     kanaActionButton(

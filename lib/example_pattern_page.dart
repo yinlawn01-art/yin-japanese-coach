@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'app_look.dart';
 import 'example_patterns.dart';
 import 'kana_page.dart';
 
@@ -47,8 +48,14 @@ class _ExamplePatternMenuPageState extends State<ExamplePatternMenuPage> {
                     Padding(
                       padding: const EdgeInsets.only(bottom: 12),
                       child: SizedBox(
-                        height: 64,
+                        height: 64 * 0.9,
                         child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            minimumSize: const Size.fromHeight(64 * 0.9),
+                            maximumSize: const Size.fromHeight(64 * 0.9),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                          ),
                           onPressed: () {
                             Navigator.push(
                               context,
@@ -64,7 +71,10 @@ class _ExamplePatternMenuPageState extends State<ExamplePatternMenuPage> {
                               pattern.buttonLabel,
                               maxLines: 1,
                               softWrap: false,
-                              style: const TextStyle(fontSize: 22, height: 1.1),
+                              style: const TextStyle(
+                                fontSize: 22 * 0.9,
+                                height: 1.1,
+                              ),
                             ),
                           ),
                         ),
@@ -134,18 +144,27 @@ class _ExamplePatternStudyPageState extends State<ExamplePatternStudyPage> {
     });
   }
 
+  void _speak() {
+    final token = speaker.begin();
+    unawaited(speaker.speakRomaji(sentence.romaji, token));
+  }
+
+  Widget _spokenLine(String text, TextStyle style) {
+    return kanaSpeakable(text: text, style: style, onTap: _speak);
+  }
+
   Future<void> _showAnswer() async {
-    final romaji = sentence.romaji;
+    final reading = sentence.romaji;
     setState(() {
       showAnswer = true;
       dropAfterContinue = false;
     });
     final token = speaker.begin();
-    await speaker.speakRomaji(romaji, token);
+    await speaker.speakRomaji(reading, token);
     if (!mounted || token != speaker.generation) return;
     await speaker.pause(const Duration(milliseconds: 500), token);
     if (!mounted || token != speaker.generation) return;
-    await speaker.speakRomaji(romaji, token);
+    await speaker.speakRomaji(reading, token);
   }
 
   void _next() {
@@ -193,11 +212,16 @@ class _ExamplePatternStudyPageState extends State<ExamplePatternStudyPage> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
+        _spokenLine(
           sentence.japanese,
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
+          const TextStyle(
+            fontSize: 32,
+            fontWeight: FontWeight.bold,
+            color: lookInk,
+          ),
         ),
+        const SizedBox(height: 4),
+        _spokenLine(sentence.romaji, lookRomajiStyle),
         kanaStar(
           favorite: favorite,
           onPressed: _toggleFavorite,
@@ -222,33 +246,40 @@ class _ExamplePatternStudyPageState extends State<ExamplePatternStudyPage> {
           onPressed: _toggleRemoveLater,
           tooltip: 'Remove from favorites',
         ),
-        Text(
+        _spokenLine(
           sentence.japanese,
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          sentence.hiragana,
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 24, height: 1.1),
+          const TextStyle(
+            fontSize: 32,
+            fontWeight: FontWeight.bold,
+            color: lookInk,
+          ),
         ),
         const SizedBox(height: 4),
-        Text(
-          sentence.romaji,
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontSize: 24,
-            height: 1.1,
-            color: Colors.orange,
-          ),
+        _spokenLine(sentence.romaji, lookRomajiStyle),
+        const SizedBox(height: 8),
+        _spokenLine(
+          sentence.hiragana,
+          const TextStyle(fontSize: 24, height: 1.1, color: lookReading),
         ),
         const SizedBox(height: 4),
         Text(
           sentence.chinese,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 28, height: 1.1, color: Colors.blue),
+          style: lookMeaningStyle,
         ),
+        if (sentence.english.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text(
+            sentence.english,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 22,
+              height: 1.2,
+              color: lookMeaning,
+            ),
+          ),
+        ],
+        ...examplePatternRankLines(sentence),
         const SizedBox(height: 24),
         kanaActionButton('繼續', _next, kanaLabelSize(context)),
       ],

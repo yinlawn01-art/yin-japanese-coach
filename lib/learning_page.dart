@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 
+import 'bundled_text.dart';
+import 'app_look.dart';
 import 'example_sentence.dart';
 import 'main.dart';
 import 'romaji_speech.dart';
@@ -10,8 +12,14 @@ import 'soft_speech.dart';
 import 'vocabulary_data.dart';
 import 'word_study.dart';
 
-const Size addWordsButtonSize = Size(288, 36);
-const Size studyQueueButtonSize = Size(288, 144);
+const double studySkipWidth = 84;
+const double studySkipGap = 12;
+const double studyAddWidth = 288;
+const double studyControlHeight = 36;
+const double studyRowWidth = studyAddWidth + studySkipGap + studySkipWidth;
+const Size addWordsButtonSize = Size(studyAddWidth, studyControlHeight);
+const Size studyResetButtonSize = Size(studyRowWidth, studyControlHeight);
+const Size studyQueueButtonSize = Size(studyRowWidth, 144);
 
 const Size _studyButtonSize = Size(336, 64);
 const double _answerSlotHeight = 210;
@@ -52,6 +60,12 @@ class _LearningPageState extends State<LearningPage> {
     await wordStudy.save();
   }
 
+  Future<void> _skipFifty() async {
+    wordStudy.skipAhead(words.length);
+    if (mounted) setState(() {});
+    await wordStudy.save();
+  }
+
   Future<void> _restartFromBeginning() async {
     wordStudy.restartFromBeginning();
     if (mounted) setState(() {});
@@ -82,6 +96,67 @@ class _LearningPageState extends State<LearningPage> {
     await zhJaStudy.save();
   }
 
+  Future<void> _skipFiftyZhJa() async {
+    zhJaStudy.skipAhead(words.length);
+    if (mounted) setState(() {});
+    await zhJaStudy.save();
+  }
+
+  Widget _skipFiftyButton(VoidCallback? onPressed) {
+    const size = Size(studySkipWidth, studyControlHeight);
+    return SizedBox.fromSize(
+      size: size,
+      child: ElevatedButton(
+        style: ElevatedButton.styleFrom(
+          fixedSize: size,
+          minimumSize: size,
+          maximumSize: size,
+          padding: EdgeInsets.zero,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          textStyle: bundledText.copyWith(fontSize: 16, height: 1.1),
+        ),
+        onPressed: onPressed,
+        child: const Text('跳過50'),
+      ),
+    );
+  }
+
+  Widget _addWordsControl({
+    required String label,
+    required VoidCallback? onAdd,
+    required VoidCallback? onSkip,
+  }) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox.fromSize(
+          size: addWordsButtonSize,
+          child: ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              fixedSize: addWordsButtonSize,
+              minimumSize: addWordsButtonSize,
+              maximumSize: addWordsButtonSize,
+              padding: EdgeInsets.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              textStyle: bundledText.copyWith(fontSize: 16.5, height: 1.1),
+            ),
+            onPressed: onAdd,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                style: const TextStyle(fontSize: 16.5, height: 1.1),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: studySkipGap),
+        _skipFiftyButton(onSkip),
+      ],
+    );
+  }
+
   Future<void> _openZhJa() async {
     if (zhJaStudy.indexes.isEmpty) return;
     zhJaStudy.beginSession();
@@ -100,20 +175,18 @@ class _LearningPageState extends State<LearningPage> {
   Widget build(BuildContext context) {
     final count = wordStudy.indexes.length;
     final zhJaCount = zhJaStudy.indexes.length;
-    final squareShape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(8),
-    );
+    const squareShape = lookStudyTileShape;
 
     final resetButton = SizedBox.fromSize(
-      size: addWordsButtonSize,
+      size: studyResetButtonSize,
       child: ElevatedButton(
         style: ElevatedButton.styleFrom(
-          fixedSize: addWordsButtonSize,
-          minimumSize: addWordsButtonSize,
-          maximumSize: addWordsButtonSize,
+          fixedSize: studyResetButtonSize,
+          minimumSize: studyResetButtonSize,
+          maximumSize: studyResetButtonSize,
           padding: EdgeInsets.zero,
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          textStyle: const TextStyle(fontSize: 16.5, height: 1.1),
+          textStyle: bundledText.copyWith(fontSize: 16.5, height: 1.1),
         ),
         onPressed: _ready ? _restartFromBeginning : null,
         child: const Text(
@@ -151,26 +224,10 @@ class _LearningPageState extends State<LearningPage> {
                     alignment: Alignment.topCenter,
                     child: Column(
                       children: [
-                        SizedBox.fromSize(
-                          size: addWordsButtonSize,
-                          child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              fixedSize: addWordsButtonSize,
-                              minimumSize: addWordsButtonSize,
-                              maximumSize: addWordsButtonSize,
-                              padding: EdgeInsets.zero,
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              textStyle: const TextStyle(
-                                fontSize: 16.5,
-                                height: 1.1,
-                              ),
-                            ),
-                            onPressed: _ready ? _addTen : null,
-                            child: const Text(
-                              '加10 個單字',
-                              style: TextStyle(fontSize: 16.5, height: 1.1),
-                            ),
-                          ),
+                        _addWordsControl(
+                          label: '加10 個單字(${wordStudy.nextIndex + 1})',
+                          onAdd: _ready ? _addTen : null,
+                          onSkip: _ready ? _skipFifty : null,
                         ),
                         const SizedBox(height: 28),
                         SizedBox.fromSize(
@@ -182,13 +239,17 @@ class _LearningPageState extends State<LearningPage> {
                               maximumSize: studyQueueButtonSize,
                               padding: const EdgeInsets.all(20),
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              backgroundColor: lookTile,
+                              disabledBackgroundColor: lookTileQuiet,
+                              foregroundColor: lookInkBlue,
+                              disabledForegroundColor: lookDisabledInk,
                               shape: squareShape,
                             ),
                             onPressed: count == 0 ? null : _openStudy,
                             child: FittedBox(
                               fit: BoxFit.scaleDown,
                               child: Text(
-                                '單字學習($count)',
+                                '日→中單字($count)',
                                 style: const TextStyle(
                                   fontSize: 52,
                                   height: 1.1,
@@ -199,15 +260,15 @@ class _LearningPageState extends State<LearningPage> {
                         ),
                         SizedBox(height: zhSectionGap),
                         SizedBox.fromSize(
-                          size: addWordsButtonSize,
+                          size: studyResetButtonSize,
                           child: ElevatedButton(
                             style: ElevatedButton.styleFrom(
-                              fixedSize: addWordsButtonSize,
-                              minimumSize: addWordsButtonSize,
-                              maximumSize: addWordsButtonSize,
+                              fixedSize: studyResetButtonSize,
+                              minimumSize: studyResetButtonSize,
+                              maximumSize: studyResetButtonSize,
                               padding: EdgeInsets.zero,
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              textStyle: const TextStyle(
+                              textStyle: bundledText.copyWith(
                                 fontSize: 16.5,
                                 height: 1.1,
                               ),
@@ -223,29 +284,11 @@ class _LearningPageState extends State<LearningPage> {
                           ),
                         ),
                         const SizedBox(height: 28),
-                        SizedBox.fromSize(
-                          size: addWordsButtonSize,
-                          child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              fixedSize: addWordsButtonSize,
-                              minimumSize: addWordsButtonSize,
-                              maximumSize: addWordsButtonSize,
-                              padding: EdgeInsets.zero,
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              textStyle: const TextStyle(
-                                fontSize: 16.5,
-                                height: 1.1,
-                              ),
-                            ),
-                            onPressed: _ready ? _addTenZhJa : null,
-                            child: const FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                '加10 個單字到中→日學習',
-                                style: TextStyle(fontSize: 16.5, height: 1.1),
-                              ),
-                            ),
-                          ),
+                        _addWordsControl(
+                          label:
+                              '加10 個單字到中→日學習(${zhJaStudy.nextIndex + 1})',
+                          onAdd: _ready ? _addTenZhJa : null,
+                          onSkip: _ready ? _skipFiftyZhJa : null,
                         ),
                         const SizedBox(height: 28),
                         SizedBox.fromSize(
@@ -257,13 +300,17 @@ class _LearningPageState extends State<LearningPage> {
                               maximumSize: studyQueueButtonSize,
                               padding: const EdgeInsets.all(20),
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              backgroundColor: lookTile,
+                              disabledBackgroundColor: lookTileQuiet,
+                              foregroundColor: lookInkBlue,
+                              disabledForegroundColor: lookDisabledInk,
                               shape: squareShape,
                             ),
                             onPressed: zhJaCount == 0 ? null : _openZhJa,
                             child: FittedBox(
                               fit: BoxFit.scaleDown,
                               child: Text(
-                                '中→日學習($zhJaCount)',
+                                '中→日單字($zhJaCount)',
                                 style: const TextStyle(
                                   fontSize: 52,
                                   height: 1.1,
@@ -299,7 +346,7 @@ class _StudySessionPageState extends State<StudySessionPage> {
 
   WordStudy get studyQueue => widget.chineseToJapanese ? zhJaStudy : wordStudy;
 
-  String get _pageTitle => widget.chineseToJapanese ? '中→日學習' : '單字學習';
+  String get _pageTitle => widget.chineseToJapanese ? '中→日單字' : '日→中單字';
 
   int currentIndex = 0;
   bool showAnswer = false;
@@ -366,9 +413,7 @@ class _StudySessionPageState extends State<StudySessionPage> {
   }
 
   Future<void> openExample() async {
-    final sentence = exampleSentenceFor(
-      words[studyQueue.indexes[currentIndex]].kanji,
-    );
+    final sentence = words[studyQueue.indexes[currentIndex]].example;
     setState(() {
       showExample = true;
     });
@@ -469,7 +514,7 @@ class _StudySessionPageState extends State<StudySessionPage> {
           padding: EdgeInsets.zero,
           backgroundColor: Colors.white,
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          shape: RoundedRectangleBorder(
+          shape: RaisedEdge(
             borderRadius: BorderRadius.circular(8),
             side: BorderSide(color: color, width: 2),
           ),
@@ -532,6 +577,7 @@ class _StudySessionPageState extends State<StudySessionPage> {
         _textHeight(countText, countStyle, bodyWidth - 48, textScaler) +
         gap +
         _textHeight(kanji, kanjiStyle, bodyWidth - 48, textScaler) +
+        56 +
         _answerSlotHeight +
         _studyButtonSize.height;
     final paddedHeight = contentHeight + 48;
@@ -539,21 +585,59 @@ class _StudySessionPageState extends State<StudySessionPage> {
     return columnTop + 24 + contentHeight - _studyButtonSize.height;
   }
 
-  Widget _frontWord(String prompt, String countText) {
+  bool _isSaved(Vocabulary word) => widget.chineseToJapanese
+      ? word.isZhJaFavorite
+      : word.isFavorite;
+
+  Future<void> _toggleSaved(Vocabulary word) async {
+    setState(() {
+      if (widget.chineseToJapanese) {
+        word.isZhJaFavorite = !word.isZhJaFavorite;
+      } else {
+        word.isFavorite = !word.isFavorite;
+      }
+    });
+    await saveDirectionFavorites(widget.chineseToJapanese);
+  }
+
+  Widget _studyStar(Vocabulary word, {bool compact = false}) {
+    final icon = Icon(
+      _isSaved(word) ? Icons.star : Icons.star_border,
+      color: lookGold,
+    );
+    if (compact) {
+      return IconButton(
+        iconSize: 32,
+        padding: EdgeInsets.zero,
+        visualDensity: VisualDensity.compact,
+        constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+        icon: icon,
+        onPressed: () => _toggleSaved(word),
+      );
+    }
+    return IconButton(
+      iconSize: 40,
+      icon: icon,
+      onPressed: () => _toggleSaved(word),
+    );
+  }
+
+  Widget _frontWord(String prompt, String countText, Vocabulary word) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
           countText,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 20),
+          style: lookCountPlain,
         ),
         const SizedBox(height: 40),
         Text(
           prompt,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 48, fontWeight: FontWeight.bold),
+          style: lookPrompt,
         ),
+        _studyStar(word),
         const SizedBox(height: _answerSlotHeight),
       ],
     );
@@ -566,28 +650,25 @@ class _StudySessionPageState extends State<StudySessionPage> {
         Text(
           countText,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 20, height: 1.1),
+          style: lookCountStyle,
         ),
         const SizedBox(height: 8),
         speakableText(
           text: word.kanji,
           japanese: word.romaji,
-          style: const TextStyle(fontSize: 48, fontWeight: FontWeight.bold),
-        ),
-        speakableText(
-          text: word.hiragana,
-          japanese: word.romaji,
-          style: const TextStyle(fontSize: 24, height: 1.1),
+          style: lookPrompt,
         ),
         const SizedBox(height: 4),
         speakableText(
           text: word.romaji,
           japanese: word.romaji,
-          style: const TextStyle(
-            fontSize: 24,
-            height: 1.1,
-            color: Colors.orange,
-          ),
+          style: lookRomajiStyle,
+        ),
+        _studyStar(word, compact: true),
+        speakableText(
+          text: word.hiragana,
+          japanese: word.romaji,
+          style: lookReadingStyle,
         ),
         const SizedBox(height: 4),
         Text(
@@ -596,15 +677,38 @@ class _StudySessionPageState extends State<StudySessionPage> {
           style: const TextStyle(
             fontSize: 24,
             height: 1.1,
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w600,
+            color: lookInk,
           ),
         ),
         const SizedBox(height: 4),
         speakableText(
           text: word.meaning,
           japanese: word.romaji,
-          style: const TextStyle(fontSize: 28, height: 1.1, color: Colors.blue),
+          style: lookMeaningStyle,
         ),
+        if (word.english.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              word.english,
+              textAlign: TextAlign.center,
+              style: lookMeaningStyle,
+            ),
+          ),
+        if (word.number > 0)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              '編號 ${word.number}',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 22,
+                height: 1.1,
+                color: lookCount,
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -628,29 +732,59 @@ class _StudySessionPageState extends State<StudySessionPage> {
                         fontSize: 32,
                         fontWeight: FontWeight.bold,
                         height: 1.4,
+                        color: lookInk,
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    speakableText(
-                      text: sentence.hiragana,
-                      japanese: sentence.romaji,
-                      style: const TextStyle(fontSize: 24),
-                    ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 4),
                     speakableText(
                       text: sentence.romaji,
                       japanese: sentence.romaji,
-                      style: const TextStyle(
-                        fontSize: 24,
-                        color: Colors.orange,
-                      ),
+                      style: lookRomajiStyle.copyWith(fontSize: 32),
+                    ),
+                    const SizedBox(height: 10),
+                    speakableText(
+                      text: sentence.hiragana,
+                      japanese: sentence.romaji,
+                      style: const TextStyle(fontSize: 24, color: lookReading),
                     ),
                     const SizedBox(height: 10),
                     Text(
                       sentence.chinese,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 28, color: Colors.blue),
+                      style: const TextStyle(fontSize: 28, color: lookMeaning),
                     ),
+                    if (sentence.english.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        sentence.english,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 28, color: lookMeaning),
+                      ),
+                    ],
+                    if (sentence.pattern.isNotEmpty) ...[
+                      const SizedBox(height: 14),
+                      Text(
+                        '例句句型：${sentence.pattern}',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 22,
+                          height: 1.3,
+                          color: lookInk,
+                        ),
+                      ),
+                    ],
+                    if (sentence.rank > 0) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        '例句常用度排名：${sentence.rank}',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 22,
+                          height: 1.3,
+                          color: lookCount,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -727,7 +861,7 @@ class _StudySessionPageState extends State<StudySessionPage> {
     final word = words[catalogIndex];
     final countText = '(${currentIndex + 1} of ${studyQueue.indexes.length})';
     final prompt = widget.chineseToJapanese ? word.meaning : word.kanji;
-    final sentence = showExample ? exampleSentenceFor(word.kanji) : null;
+    final sentence = showExample ? word.example : null;
     final largeLabelSize =
         (Theme.of(context).textTheme.labelLarge?.fontSize ?? 14) * 2;
 
@@ -739,6 +873,12 @@ class _StudySessionPageState extends State<StudySessionPage> {
           final exampleTop =
               (screenHeight * 0.30 - (screenHeight - constraints.maxHeight))
                   .clamp(0.0, constraints.maxHeight);
+          // 例句 sits four Chinese-sized lines higher, and the answer follows it.
+          // The extra pixels keep the longest romaji on the card.
+          final exampleButtonTop = (exampleTop - 28 * 1.1 * 4 - 8).clamp(
+            0.0,
+            constraints.maxHeight,
+          );
           final baseStyle = DefaultTextStyle.of(context).style;
           final buttonTop = _actionButtonTop(
             bodyHeight: constraints.maxHeight,
@@ -755,6 +895,14 @@ class _StudySessionPageState extends State<StudySessionPage> {
             0.0,
             constraints.maxHeight,
           );
+          // Two lines lower than the answer button. Laid out here so the
+          // tap target moves with the button; a transform would paint it
+          // outside the column and miss the tap.
+          final lowestGoBack = constraints.maxHeight - _studyButtonSize.height;
+          final goBackTop = (buttonTop + 28 * 1.1 * 2).clamp(
+            0.0,
+            lowestGoBack < 0 ? 0.0 : lowestGoBack,
+          );
 
           return Stack(
             children: [
@@ -768,7 +916,7 @@ class _StudySessionPageState extends State<StudySessionPage> {
                 ),
               if (showAnswer && !showExample)
                 Positioned(
-                  top: exampleTop + 64 + 12,
+                  top: exampleButtonTop + 64 + 12,
                   left: 0,
                   right: 0,
                   bottom: contentBottom,
@@ -789,19 +937,31 @@ class _StudySessionPageState extends State<StudySessionPage> {
                               child: IgnorePointer(
                                 child: Opacity(
                                   opacity: 0,
-                                  child: _frontWord(prompt, countText),
+                                  child: _frontWord(prompt, countText, word),
                                 ),
                               ),
                             )
-                          : _frontWord(prompt, countText),
-                      _bottomAction(largeLabelSize),
+                          : _frontWord(prompt, countText, word),
+                      showExample
+                          ? SizedBox.fromSize(size: _studyButtonSize)
+                          : _bottomAction(largeLabelSize),
                     ],
                   ),
                 ),
               ),
+              if (showExample)
+                Positioned(
+                  key: const Key('example-go-back'),
+                  top: goBackTop,
+                  left: 0,
+                  right: 0,
+                  child: Center(
+                    child: _bottomAction(largeLabelSize),
+                  ),
+                ),
               if (showAnswer && !showExample)
                 Positioned(
-                  top: exampleTop,
+                  top: exampleButtonTop,
                   left: 0,
                   right: 0,
                   child: Center(
@@ -841,7 +1001,11 @@ class _FinishedDialog extends StatelessWidget {
               Text(
                 message,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 20, height: 1.4),
+                style: bundledText.copyWith(
+                  fontSize: 18,
+                  height: 1.45,
+                  color: lookInk,
+                ),
               ),
               const SizedBox(height: 24),
               Row(
@@ -858,6 +1022,14 @@ class _FinishedDialog extends StatelessWidget {
                 width: double.infinity,
                 height: 56,
                 child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: lookInkBlue,
+                    foregroundColor: Colors.white,
+                    shape: const RaisedEdge(
+                      borderRadius: BorderRadius.all(Radius.circular(16)),
+                      side: BorderSide(color: Color(0x33FFFFFF)),
+                    ),
+                  ),
                   onPressed: () => Navigator.of(context).pop('record'),
                   child: const FittedBox(
                     fit: BoxFit.scaleDown,
@@ -885,15 +1057,23 @@ class _FinishedDialog extends StatelessWidget {
           style: ElevatedButton.styleFrom(
             padding: const EdgeInsets.all(8),
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
+            backgroundColor: lookCard,
+            foregroundColor: lookInkBlue,
+            shape: const RaisedEdge(
+              borderRadius: BorderRadius.all(Radius.circular(16)),
+              side: BorderSide(color: lookLine),
             ),
           ),
           onPressed: () => Navigator.of(context).pop(value),
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 15, height: 1.25),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              softWrap: false,
+              style: const TextStyle(fontSize: 14, height: 1.25),
+            ),
           ),
         ),
       ),
