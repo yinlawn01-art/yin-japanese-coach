@@ -62,6 +62,10 @@
       {
         "from": "models/README.md",
         "to": "studio/models/README.md"
+      },
+      {
+        "from": "scripts/windows-setup.ps1",
+        "to": "studio/scripts/windows-setup.ps1"
       }
     ],
     "win": {
@@ -71,7 +75,8 @@
           "arch": ["x64"]
         }
       ],
-      "icon": "build/icon.ico"
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false
     },
     "nsis": {
       "oneClick": false,

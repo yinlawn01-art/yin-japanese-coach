@@ -107,7 +107,9 @@ Low-VRAM off switches the graph from `VAEDecodeTiled` to `VAEDecode`. Leave it o
 
 ## Package the Windows installer
 
-Run this on Windows. electron-builder’s NSIS target is configured in `package.json` (`build.win`, `build.nsis`). A Linux checkout can hold that config; it will not emit an `.exe` unless you build on Windows.
+Run this on Windows. electron-builder’s NSIS target is configured in `package.json` (`build.win`, `build.nsis`). The installer is unsigned, so Windows SmartScreen may say it protected your PC. Choose More info, then Run anyway.
+
+`signAndEditExecutable` is false so the Windows package can also be produced on Linux when Wine is installed. A Windows build machine does not need that flag.
 
 ```powershell
 cd local-ai-image-studio

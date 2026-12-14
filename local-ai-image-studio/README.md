@@ -84,7 +84,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\package-win.ps1
 
 The installer contains the Electron shell, the built UI, the Python API source, the workflow JSON, and the database schema. It does **not** contain Python, ComfyUI, or model weights. On a new PC, install Python, run `windows-setup.ps1`, install ComfyUI, download the checkpoint, then launch the app. Details are in [docs/setup.md](docs/setup.md).
 
-This environment is Linux. The electron-builder config is complete; producing the `.exe` is a Windows step and is not run here.
+The installer is `Local-AI-Image-Studio-Setup-0.1.0.exe`. It is unsigned. Windows SmartScreen may block the first launch until you choose More info, then Run anyway.
 
 ## Layout
 

@@ -145,7 +145,7 @@ app.whenReady().then(async () => {
     if (!healthy) {
       dialog.showErrorBox(
         "Local API did not start",
-        "Python or the backend dependencies were not found. On Windows, run scripts/windows-setup.ps1 once, then open the app again. ComfyUI is separate and is not bundled.",
+        "Python or the backend dependencies were not found. Install Python 3.11 or newer from python.org and include the py launcher. Then run resources\\studio\\scripts\\windows-setup.ps1 once from the install folder, and open the app again. ComfyUI is separate and is not bundled.",
       );
     }
   }
