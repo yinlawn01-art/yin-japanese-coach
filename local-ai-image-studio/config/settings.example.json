@@ -1,0 +1,15 @@
+{
+  "comfyui_url": "http://127.0.0.1:8188",
+  "dry_run": false,
+  "low_vram": true,
+  "allow_resolution_override": false,
+  "checkpoint_sdxl": "sd_xl_base_1.0.safetensors",
+  "checkpoint_flux": "flux1-schnell-fp8.safetensors",
+  "clip_l": "clip_l.safetensors",
+  "t5": "t5xxl_fp8_e4m3fn.safetensors",
+  "flux_vae": "ae.safetensors",
+  "upscale_model": "4x-UltraSharp.pth",
+  "update_check_url": "",
+  "github_repo": "",
+  "comfy_launch_flags": "--lowvram --fp16-vae"
+}
