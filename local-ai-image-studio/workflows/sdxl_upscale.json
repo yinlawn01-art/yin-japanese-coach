@@ -1,0 +1,37 @@
+{
+  "_studio": {
+    "note": "Upscale hook. The model file's native scale is what ComfyUI applies. 4x-UltraSharp on an 8 GB card wants a modest input; the API caps the long edge at 768 unless Settings allows an override, and still refuses past 1024.",
+    "bindings": {
+      "load_image": "10",
+      "upscale_model": "20",
+      "upscale": "21",
+      "save": "9"
+    }
+  },
+  "10": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "example.png"
+    }
+  },
+  "20": {
+    "class_type": "UpscaleModelLoader",
+    "inputs": {
+      "model_name": "4x-UltraSharp.pth"
+    }
+  },
+  "21": {
+    "class_type": "ImageUpscaleWithModel",
+    "inputs": {
+      "upscale_model": ["20", 0],
+      "image": ["10", 0]
+    }
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "studio",
+      "images": ["21", 0]
+    }
+  }
+}

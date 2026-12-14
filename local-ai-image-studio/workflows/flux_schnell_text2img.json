@@ -1,0 +1,98 @@
+{
+  "_studio": {
+    "optional": true,
+    "bindings": {
+      "unet": "12",
+      "dual_clip": "11",
+      "vae": "10",
+      "positive": "6",
+      "latent": "5",
+      "guidance": "13",
+      "sampler": "3",
+      "decode": "8",
+      "save": "9"
+    },
+    "low_vram": {
+      "precision": "Use the fp8 UNet and the fp8 T5 encoder. The bf16 FLUX file is about 23 GB and will not run on an RTX 3050 8 GB.",
+      "attention": "Start ComfyUI with --lowvram. FLUX on 8 GB is optional and can still run out of memory at 1024; the app downscales to 768 unless you override it.",
+      "vae": "Decode is tiled at 512 for the same reason as SDXL.",
+      "steps": "Schnell is distilled. The sampler stays at CFG 1 and a short step count."
+    }
+  },
+  "12": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "flux1-schnell-fp8.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "11": {
+    "class_type": "DualCLIPLoader",
+    "inputs": {
+      "clip_name1": "clip_l.safetensors",
+      "clip_name2": "t5xxl_fp8_e4m3fn.safetensors",
+      "type": "flux"
+    }
+  },
+  "10": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "ae.safetensors"
+    }
+  },
+  "6": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "",
+      "clip": ["11", 0]
+    }
+  },
+  "5": {
+    "class_type": "EmptySD3LatentImage",
+    "inputs": {
+      "width": 768,
+      "height": 768,
+      "batch_size": 1
+    }
+  },
+  "13": {
+    "class_type": "FluxGuidance",
+    "inputs": {
+      "guidance": 3.5,
+      "conditioning": ["6", 0]
+    }
+  },
+  "3": {
+    "class_type": "KSampler",
+    "inputs": {
+      "seed": 0,
+      "steps": 4,
+      "cfg": 1,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1,
+      "model": ["12", 0],
+      "positive": ["13", 0],
+      "negative": ["6", 0],
+      "latent_image": ["5", 0]
+    }
+  },
+  "8": {
+    "class_type": "VAEDecodeTiled",
+    "inputs": {
+      "samples": ["3", 0],
+      "vae": ["10", 0],
+      "tile_size": 512,
+      "overlap": 64,
+      "temporal_size": 64,
+      "temporal_overlap": 8
+    }
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "studio",
+      "images": ["8", 0]
+    }
+  }
+}
