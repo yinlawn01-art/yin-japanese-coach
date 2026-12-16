@@ -512,7 +512,7 @@ button {
   flex: 1;
   min-height: 0;
   height: auto;
-  padding: 10px 12px 4px 16px;
+  padding: 10px 56px 4px 16px;
 }
 
 .pass-label {
@@ -578,6 +578,15 @@ button {
   display: grid;
   place-items: center;
   line-height: 0;
+}
+
+.pass .pass-pencil {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  margin: 0;
+  transform: translateY(-50%);
+  z-index: 1;
 }
 
 .pass-pencil svg {
@@ -1315,7 +1324,7 @@ button {
 
   .pass-head {
     min-height: 0;
-    padding: 10px 12px 4px 14px;
+    padding: 10px 56px 4px 14px;
   }
 
   .pass-meta {
