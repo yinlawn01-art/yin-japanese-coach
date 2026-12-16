@@ -33,7 +33,6 @@ import {
   APP_VERSION,
   COLOR_PALETTE,
   LABEL_MAX,
-  LABEL_PRESETS,
   MAX_DOCUMENTS,
   TAB_NAME_MAX,
   type TabId,
@@ -44,7 +43,6 @@ import { FOLIO_PATH } from './folioShape.ts'
 import { useObjectUrl } from './useObjectUrl.ts'
 
 type Toast = { id: number; text: string }
-type AddDraft = { file: File; kind: TravelDocument['kind']; label: string }
 type ColorTarget = { kind: 'tab'; id: TabId } | { kind: 'card'; id: string }
 
 export default function App() {
@@ -54,7 +52,6 @@ export default function App() {
   const [tabId, setTabId] = useState<TabId>(() => readActiveTabId())
   const [renamingTab, setRenamingTab] = useState<TabId | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [queue, setQueue] = useState<AddDraft[]>([])
   const [dropping, setDropping] = useState(false)
   const [toast, setToast] = useState<Toast | null>(null)
   const [manageId, setManageId] = useState<string | null>(null)
@@ -153,32 +150,60 @@ export default function App() {
     async (list: FileList | File[]) => {
       const files = Array.from(list)
       if (files.length === 0) return
-      if (full) {
+      if (docs.length >= MAX_DOCUMENTS) {
         showToast('Wallet is full. Remove a document to add another. Maximum 5.')
         return
       }
 
-      const drafts: AddDraft[] = []
+      let filled = docs.length
+      let added = 0
       let blocked = false
+      let lastReject = ''
       for (const file of files) {
-        if (docs.length + drafts.length >= MAX_DOCUMENTS) {
+        if (filled >= MAX_DOCUMENTS) {
           blocked = true
           break
         }
         const classified = classifyFile(file)
         if (!classified.ok) {
-          showToast(classified.reason)
+          lastReject = classified.reason
           continue
         }
-        drafts.push({ file, kind: classified.kind, label: guessLabel(file.name) })
+        const mimeType = mimeForDocument(classified.kind, file.name, file.type)
+        const blob = await copyAsTypedBlob(file, mimeType)
+        const thumbnail = await makeThumbnail(file, classified.kind)
+        const doc: TravelDocument = {
+          id: newId(),
+          label: guessLabel(file.name),
+          fileName: file.name,
+          mimeType,
+          kind: classified.kind,
+          blob,
+          thumbnail,
+          addedAt: Date.now(),
+          lastUsedAt: Date.now(),
+          bytes: file.size,
+        }
+        try {
+          await putDocument(tabId, doc)
+        } catch {
+          showToast('Could not save that file on this device.')
+          break
+        }
+        filled += 1
+        added += 1
       }
 
+      if (added) await refresh()
       if (blocked) {
         showToast('Wallet is full. Remove a document to add another. Maximum 5.')
+      } else if (lastReject && added === 0) {
+        showToast(lastReject)
+      } else if (lastReject) {
+        showToast(lastReject)
       }
-      if (drafts.length) setQueue((q) => [...q, ...drafts])
     },
-    [docs.length, full, showToast],
+    [docs.length, refresh, showToast, tabId],
   )
 
   const onPick = () => {
@@ -187,37 +212,6 @@ export default function App() {
       return
     }
     fileRef.current?.click()
-  }
-
-  const saveDraft = async (draft: AddDraft) => {
-    if (docs.length >= MAX_DOCUMENTS) {
-      showToast('Wallet is full. Remove a document to add another. Maximum 5.')
-      setQueue([])
-      return
-    }
-    const mimeType = mimeForDocument(draft.kind, draft.file.name, draft.file.type)
-    const blob = await copyAsTypedBlob(draft.file, mimeType)
-    const thumbnail = await makeThumbnail(draft.file, draft.kind)
-    const doc: TravelDocument = {
-      id: newId(),
-      label: draft.label.trim() || 'Document',
-      fileName: draft.file.name,
-      mimeType,
-      kind: draft.kind,
-      blob,
-      thumbnail,
-      addedAt: Date.now(),
-      lastUsedAt: Date.now(),
-      bytes: draft.file.size,
-    }
-    try {
-      await putDocument(tabId, doc)
-    } catch {
-      showToast('Could not save that file on this device.')
-      return
-    }
-    await refresh()
-    setQueue((q) => q.slice(1))
   }
 
   const rename = async (doc: TravelDocument, label: string) => {
@@ -278,7 +272,6 @@ export default function App() {
     }
     setRenamingTab(null)
     setSelectedId(null)
-    setQueue([])
     setManageId(null)
     setConfirmId(null)
     setColorTarget(null)
@@ -351,7 +344,6 @@ export default function App() {
     )
   }
 
-  const draft = queue[0] ?? null
   const activeTab = tabs.find((tab) => tab.id === tabId) ?? DEFAULT_TABS[0]
 
   return (
@@ -362,7 +354,7 @@ export default function App() {
       </div>
 
       <div
-        className={`folio${dropping ? ' dropping' : ''}${selected || draft ? ' has-sheet' : ''}`}
+        className={`folio${dropping ? ' dropping' : ''}${selected ? ' has-sheet' : ''}`}
         style={{ ['--page-color' as string]: activeTab.color }}
         onDragEnter={onDragEnter}
         onDragOver={onDragOver}
@@ -463,10 +455,11 @@ export default function App() {
         <input
           ref={fileRef}
           className="visually-hidden"
-          style={{ display: 'none' }}
           type="file"
           accept={ACCEPT_ATTR}
           multiple
+          aria-hidden="true"
+          tabIndex={-1}
           onChange={(e) => {
             if (e.target.files) void ingestFiles(e.target.files)
             e.target.value = ''
@@ -496,18 +489,6 @@ export default function App() {
 
         {selected && (
           <FullScreenDoc key={selected.id} doc={selected} onClose={() => setSelectedId(null)} />
-        )}
-
-        {draft && (
-          <AddSheet
-            key={`${draft.file.name}-${draft.file.size}-${draft.file.lastModified}`}
-            draft={draft}
-            pending={queue.length}
-            remaining={remaining}
-            onCancel={() => setQueue([])}
-            onSkip={() => setQueue((q) => q.slice(1))}
-            onSave={(label) => void saveDraft({ ...draft, label })}
-          />
         )}
 
         {toast && <div className="toast" role="status">{toast.text}</div>}
@@ -973,75 +954,6 @@ function FullScreenDoc({ doc, onClose }: { doc: TravelDocument; onClose: () => v
       {showFallback && <FileFallback doc={doc} reason={office ? 'office' : 'broken'} />}
     </div>,
     document.body,
-  )
-}
-
-function AddSheet({
-  draft,
-  pending,
-  remaining,
-  onCancel,
-  onSkip,
-  onSave,
-}: {
-  draft: AddDraft
-  pending: number
-  remaining: number
-  onCancel: () => void
-  onSkip: () => void
-  onSave: (label: string) => void
-}) {
-  const [label, setLabel] = useState(draft.label)
-
-  return (
-    <section className="sheet" role="dialog" aria-label="Add document">
-      <div className="sheet-bar">
-        <button type="button" className="icon-btn" onClick={onCancel} aria-label="Cancel">
-          ✕
-        </button>
-        <h2>Name this card</h2>
-        <span className="icon-btn" style={{ visibility: 'hidden' }} aria-hidden="true" />
-      </div>
-      <div className="sheet-body">
-        <div className="file-chip">
-          <span>{draft.file.name}</span>
-          <span>{formatBytes(draft.file.size)}</span>
-        </div>
-        {pending > 1 && (
-          <div className="pass-meta" style={{ padding: 0 }}>
-            {pending} files in queue · {remaining} slot{remaining === 1 ? '' : 's'} left
-          </div>
-        )}
-        <input
-          className="label-input"
-          value={label}
-          onChange={(e) => setLabel(e.target.value.slice(0, 42))}
-          placeholder="Passport, ID(Taiwan), Travel doc1…"
-          maxLength={LABEL_MAX}
-          autoFocus
-        />
-        <div className="presets">
-          {LABEL_PRESETS.map((preset) => (
-            <button
-              key={preset}
-              type="button"
-              className={`preset${label === preset ? ' on' : ''}`}
-              onClick={() => setLabel(preset)}
-            >
-              {preset}
-            </button>
-          ))}
-        </div>
-        <button type="button" className="primary" onClick={() => onSave(label.trim() || 'Document')}>
-          Save to wallet
-        </button>
-        {pending > 1 && (
-          <button type="button" className="ghost" onClick={onSkip}>
-            Skip this file
-          </button>
-        )}
-      </div>
-    </section>
   )
 }
 
