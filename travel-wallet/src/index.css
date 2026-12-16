@@ -508,11 +508,11 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   flex: 1;
-  min-height: 72px;
+  min-height: 0;
   height: auto;
-  padding: 8px 10px 0 16px;
+  padding: 10px 12px 4px 16px;
 }
 
 .pass-label {
@@ -538,7 +538,7 @@ button {
 .pass-label-wrap {
   min-width: 0;
   flex: 0 1 auto;
-  max-width: calc(100% - 84px);
+  max-width: calc(100% - 52px);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -546,7 +546,7 @@ button {
 
 .pass-label-wrap.editing {
   flex: 1;
-  max-width: calc(100% - 84px);
+  max-width: calc(100% - 52px);
 }
 
 .pass-rename {
@@ -566,12 +566,12 @@ button {
 .pass-pencil {
   position: relative;
   flex: none;
-  width: 64px;
-  height: 64px;
+  width: 36px;
+  height: 36px;
   margin-top: 0;
   margin-left: auto;
   border-radius: 50%;
-  border: 2px solid rgba(243, 221, 176, 0.55);
+  border: 1.5px solid rgba(243, 221, 176, 0.55);
   background: rgba(0, 0, 0, 0.38);
   color: var(--gold-2);
   cursor: pointer;
@@ -580,15 +580,9 @@ button {
   line-height: 0;
 }
 
-.pass-pencil::before {
-  content: '';
-  position: absolute;
-  inset: -10px;
-}
-
 .pass-pencil svg {
-  width: 34px;
-  height: 34px;
+  width: 18px;
+  height: 18px;
   display: block;
 }
 
@@ -1160,8 +1154,8 @@ button {
 }
 
 .extra-list .pass-pencil {
-  width: 56px;
-  height: 56px;
+  width: 36px;
+  height: 36px;
 }
 
 .swatch-grid {
@@ -1321,7 +1315,7 @@ button {
 
   .pass-head {
     min-height: 0;
-    padding: 6px 8px 0 14px;
+    padding: 10px 12px 4px 14px;
   }
 
   .pass-meta {
