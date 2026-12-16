@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
-import { isIndexedDbAvailable, listDocuments, readActiveTabId } from './db.ts'
+import { isIndexedDbAvailable, listDocuments, listTabs, readActiveTabId } from './db.ts'
 import OfflineBadge from './OfflineBadge.tsx'
-import { cardTone } from './files.ts'
 import { APP_VERSION, MAX_DOCUMENTS, type TravelDocument } from './types.ts'
 
 const PREVIEW_COUNT = 4
@@ -27,6 +26,7 @@ function pickPreview(docs: TravelDocument[]): TravelDocument[] {
 
 export default function Widget() {
   const [docs, setDocs] = useState<TravelDocument[] | null>(null)
+  const [tabColor, setTabColor] = useState('#3d261c')
 
   useEffect(() => {
     document.title = 'Wallet'
@@ -37,9 +37,12 @@ export default function Widget() {
         cancelled = true
       }
     }
-    listDocuments(readActiveTabId())
-      .then((rows) => {
-        if (!cancelled) setDocs(rows)
+    const tabId = readActiveTabId()
+    Promise.all([listDocuments(tabId), listTabs()])
+      .then(([rows, tabs]) => {
+        if (cancelled) return
+        setDocs(rows)
+        setTabColor(tabs.find((tab) => tab.id === tabId)?.color ?? '#3d261c')
       })
       .catch(() => {
         if (!cancelled) setDocs([])
@@ -82,8 +85,8 @@ export default function Widget() {
             {preview.map((doc) => (
               <li key={doc.id}>
                 <i
-                  className={`ios-widget-pip ${doc.color ? 'tone-custom' : cardTone(doc.label)}`}
-                  style={doc.color ? { ['--slot-color' as string]: doc.color, background: doc.color } : undefined}
+                  className="ios-widget-pip"
+                  style={{ background: tabColor }}
                   aria-hidden="true"
                 />
                 <span>{doc.label}</span>

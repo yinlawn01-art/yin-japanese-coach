@@ -17,7 +17,6 @@ import {
 import FileFallback from './FileFallback.tsx'
 import {
   ACCEPT_ATTR,
-  cardTone,
   classifyFile,
   copyAsTypedBlob,
   formatBytes,
@@ -832,11 +831,8 @@ function PassCard({
 
   return (
     <article
-      className={`pass ${doc.color ? 'tone-custom' : cardTone(doc.label)}`}
-      style={{
-        zIndex,
-        ...(doc.color ? { ['--slot-color' as string]: doc.color } : {}),
-      }}
+      className="pass"
+      style={{ zIndex }}
       onClick={() => {
         if (!editing) onOpen()
       }}

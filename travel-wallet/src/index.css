@@ -476,7 +476,11 @@ button {
   overflow: hidden;
   text-align: left;
   padding: 0;
-  background: #2a1c16;
+  background: linear-gradient(
+    160deg,
+    var(--page-color, #3a2a22) 0%,
+    color-mix(in srgb, var(--page-color, #3a2a22) 52%, #000) 100%
+  );
 }
 
 .pass:focus-visible,
@@ -627,45 +631,6 @@ button {
   text-transform: uppercase;
   color: var(--gold-2);
   opacity: 0.8;
-}
-
-.tone-passport {
-  background: linear-gradient(160deg, #27456d 0%, #13253d 100%);
-}
-.tone-id-tw {
-  background: linear-gradient(160deg, #1d4f4c 0%, #102e2c 100%);
-}
-.tone-id-sg {
-  background: linear-gradient(160deg, #6a2430 0%, #351318 100%);
-}
-.tone-travel {
-  background: linear-gradient(160deg, #3a2f28 0%, #1b1612 100%);
-}
-.tone-booking {
-  background: linear-gradient(160deg, #6a4420 0%, #321f10 100%);
-}
-.tone-ticket {
-  background: linear-gradient(160deg, #6a2430 0%, #351318 100%);
-}
-.tone-hotel {
-  background: linear-gradient(160deg, #3d3560 0%, #1d1930 100%);
-}
-.tone-vaccine {
-  background: linear-gradient(160deg, #3f4a28 0%, #1f2514 100%);
-}
-.tone-itinerary {
-  background: linear-gradient(160deg, #1e4258 0%, #102330 100%);
-}
-.tone-default {
-  background: linear-gradient(160deg, #3a2a22 0%, #1b130f 100%);
-}
-
-.tone-custom {
-  background: linear-gradient(
-    160deg,
-    var(--slot-color, #3a2a22) 0%,
-    color-mix(in srgb, var(--slot-color, #3a2a22) 52%, #000) 100%
-  );
 }
 
 .empty-slot {

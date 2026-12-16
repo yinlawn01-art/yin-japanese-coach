@@ -245,20 +245,6 @@ export function newId(): string {
   return `doc_${Date.now()}_${Math.random().toString(16).slice(2)}`
 }
 
-export function cardTone(label: string): string {
-  const key = label.toLowerCase()
-  if (key.includes('passport')) return 'tone-passport'
-  if (key.includes('taiwan')) return 'tone-id-tw'
-  if (key.includes('singapore')) return 'tone-id-sg'
-  if (key.includes('book')) return 'tone-booking'
-  if (key.includes('ticket') || key.includes('flight')) return 'tone-ticket'
-  if (key.includes('hotel')) return 'tone-hotel'
-  if (key.includes('vaccin') || key.includes('vax')) return 'tone-vaccine'
-  if (key.includes('itiner')) return 'tone-itinerary'
-  if (key.includes('travel doc')) return 'tone-travel'
-  return 'tone-default'
-}
-
 export async function shareDocument(fileName: string, mimeType: string, blob: Blob, title: string) {
   const file = new File([blob], fileName, { type: safeBlobMime(mimeType, blob.type) })
   const withFiles = { files: [file], title, text: title }
