@@ -86,7 +86,7 @@ export default function Widget() {
               <li key={doc.id}>
                 <i
                   className="ios-widget-pip"
-                  style={{ background: tabColor }}
+                  style={{ background: doc.color ?? tabColor }}
                   aria-hidden="true"
                 />
                 <span>{doc.label}</span>

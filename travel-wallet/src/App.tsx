@@ -4,6 +4,7 @@ import {
   DEFAULT_TABS,
   deleteDocument,
   ensureTabs,
+  isFolderColor,
   isIndexedDbAvailable,
   listDocuments,
   listTabs,
@@ -281,7 +282,7 @@ export default function App() {
   }
 
   const applyColor = async (hex: string) => {
-    if (!colorTarget) return
+    if (!colorTarget || !isFolderColor(hex)) return
     if (colorTarget.kind === 'tab') {
       const current = tabs.find((tab) => tab.id === colorTarget.id)
       if (!current) return
@@ -813,7 +814,10 @@ function PassCard({
   return (
     <article
       className="pass"
-      style={{ zIndex }}
+      style={{
+        zIndex,
+        ...(doc.color ? { ['--slot-color' as string]: doc.color } : {}),
+      }}
       onClick={() => {
         if (!editing) onOpen()
       }}

@@ -490,8 +490,8 @@ button {
   padding: 0;
   background: linear-gradient(
     160deg,
-    var(--page-color, #3a2a22) 0%,
-    color-mix(in srgb, var(--page-color, #3a2a22) 52%, #000) 100%
+    var(--slot-color, var(--page-color, #3a2a22)) 0%,
+    color-mix(in srgb, var(--slot-color, var(--page-color, #3a2a22)) 52%, #000) 100%
   );
 }
 
