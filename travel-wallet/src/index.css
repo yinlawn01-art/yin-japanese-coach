@@ -516,7 +516,7 @@ button {
   flex: 1;
   min-height: 0;
   height: auto;
-  padding: 10px 56px 4px 16px;
+  padding: 10px 64px 4px 16px;
 }
 
 .pass-label {
@@ -542,7 +542,7 @@ button {
 .pass-label-wrap {
   min-width: 0;
   flex: 0 1 auto;
-  max-width: calc(100% - 52px);
+  max-width: calc(100% - 60px);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -550,7 +550,7 @@ button {
 
 .pass-label-wrap.editing {
   flex: 1;
-  max-width: calc(100% - 52px);
+  max-width: calc(100% - 60px);
 }
 
 .pass-rename {
@@ -570,8 +570,8 @@ button {
 .pass-pencil {
   position: relative;
   flex: none;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   margin-top: 0;
   margin-left: auto;
   border-radius: 50%;
@@ -594,8 +594,8 @@ button {
 }
 
 .pass-pencil svg {
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
   display: block;
 }
 
@@ -1128,8 +1128,8 @@ button {
 }
 
 .extra-list .pass-pencil {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
 }
 
 .swatch-grid {
@@ -1289,7 +1289,7 @@ button {
 
   .pass-head {
     min-height: 0;
-    padding: 10px 56px 4px 14px;
+    padding: 10px 64px 4px 14px;
   }
 
   .pass-meta {
